@@ -2,10 +2,15 @@
 
 把 `.schem` / `.schematic` / `.litematic` / `.nbt` / `.mcstructure` 建筑文件，转换成**我的世界（网易版）能直接导入**的结构包。
 
-两种用法：
+**在线直接用**：<https://zhoubaigao.github.io/mc-netease-importer/>
 
-- **网页版**：双击 `docs/index.html` 就能用，纯前端、不上传、断网可用。
+**下载安卓版**：[mcimport-1.0.0.apk](https://github.com/ZhouBaiGao/mc-netease-importer/releases/latest)（约 160 KB）
+
+三种用法：
+
+- **在线网页**：上面那个链接，打开就能转，纯前端、不上传、断网也能用（下下来双击 `docs/index.html` 同样）。
 - **安卓版**：`com.lewan.mcimport`，全屏网页 + 悬浮窗，可以直接把转换结果丢进游戏目录。
+- **自己编**：见文末。
 
 ![桌面版界面](screenshots/preview.png)
 
