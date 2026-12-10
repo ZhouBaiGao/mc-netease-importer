@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网易版建筑导入器</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 500px at 50% -10%,#1b2a22 0%,#0d1114 55%,#0a0d10 100%);
+  color:#e8eef2;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  min-height:100vh;line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+.top{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 18px;background:rgba(13,17,20,.86);backdrop-filter:blur(10px);border-bottom:1px solid #1e2a24;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.cube{
+  width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:18px;
+  background:linear-gradient(145deg,#3f9b5f,#265b3a);box-shadow:0 4px 14px rgba(63,155,95,.35);color:#dfffe9;
+}
+.brand h1{margin:0;font-size:17px;letter-spacing:.5px}
+.brand p{margin:0;font-size:11.5px;color:#8ea39a}
+.badge{font-size:11.5px;color:#7fd6a0;border:1px solid #2b533c;background:#132119;padding:4px 9px;border-radius:999px;white-space:nowrap}
+main{max-width:920px;margin:0 auto;padding:20px 16px 60px}
+.drop{
+  border:2px dashed #2b3a33;border-radius:18px;background:linear-gradient(180deg,#131a17,#0f1512);
+  padding:38px 18px;text-align:center;cursor:pointer;transition:.18s;margin-bottom:14px;
+}
+.drop:hover,.drop.over{border-color:#4ea36d;background:linear-gradient(180deg,#16211b,#111915);transform:translateY(-1px)}
+.drop .icon{font-size:30px;line-height:1}
+.drop .big{margin:10px 0 4px;font-size:16px;font-weight:600}
+.drop .sub{margin:0;font-size:12px;color:#8ea39a}
+.status{min-height:20px;font-size:12.5px;color:#93a6a0;margin:2px 2px 12px}
+.status.ok{color:#7fd6a0}
+.status.err{color:#ff8f8f}
+.card{background:#12181b;border:1px solid #1e2a2a;border-radius:16px;padding:16px;margin-bottom:14px}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.cardhead h2{margin:0;font-size:14px;color:#cfe0d8;font-weight:600;letter-spacing:.4px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kv{background:#0e1416;border:1px solid #1b2626;border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.kv .k{font-size:11px;color:#7f948d}
+.kv .v{font-size:13.5px;color:#eef6f1;word-break:break-all}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.zoom{font-size:12px;color:#8ea39a;display:flex;align-items:center;gap:6px}
+input[type=range]{accent-color:#4ea36d;width:110px}
+.canvasbox{border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#0b1113,#0e1618 60%,#0a1012);border:1px solid #1a2528}
+canvas{display:block;width:100%}
+.meta{margin:8px 2px 0;font-size:11.5px;color:#7f948d}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:12px;color:#8ea39a}
+.field input{
+  background:#0e1416;border:1px solid #24322f;color:#eaf4ee;border-radius:10px;padding:10px 12px;font-size:14px;
+  outline:none;font-family:inherit;
+}
+.field input:focus{border-color:#4ea36d;box-shadow:0 0 0 3px rgba(78,163,109,.15)}
+.check{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:#a8bcb3;background:#0e1416;border:1px solid #1b2626;border-radius:10px;padding:10px 12px;margin-bottom:14px;cursor:pointer}
+.check input{margin-top:2px;accent-color:#4ea36d;width:16px;height:16px;flex:none}
+.btns{display:flex;flex-wrap:wrap;gap:9px}
+button{
+  font-family:inherit;font-size:13px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:.15s;
+  border:1px solid #263531;background:#16201d;color:#dcebe3;
+}
+button:hover{border-color:#3c6b52;background:#1a2723;transform:translateY(-1px)}
+button.primary{background:linear-gradient(160deg,#3f9b5f,#2c6e45);border-color:#4aa771;color:#f2fff7;font-weight:600;box-shadow:0 6px 18px rgba(63,155,95,.28)}
+button.primary:hover{filter:brightness(1.06)}
+button.ghost{background:transparent;border-color:#2b3a33;color:#a8bcb3}
+.warn{margin-top:12px;font-size:12.5px;color:#ffd08a;background:#241c10;border:1px solid #4a3616;border-radius:10px;padding:11px 13px;line-height:1.6}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:#ffdfae}
+.guide{margin-top:22px;background:#101619;border:1px solid #1b2626;border-radius:16px;padding:18px}
+.guide h2{margin:0 0 4px;font-size:15px;color:#cfe0d8}
+.guide h3{margin:16px 0 6px;font-size:13px;color:#8fd6ab;font-weight:600}
+.guide ol,.guide ul{margin:0;padding-left:20px;color:#b7c7c0;font-size:13px}
+.guide li{margin:5px 0}
+.guide code{background:#0b1013;border:1px solid #1e2a2a;border-radius:6px;padding:1px 6px;font-size:12px;color:#a8e6c0;font-family:ui-monospace,Menlo,Consolas,monospace}
+.guide .note{margin-top:14px;font-size:12px;color:#8ea39a;border-top:1px dashed #233030;padding-top:11px;line-height:1.7}
+footer{text-align:center;font-size:11.5px;color:#5f736c;padding:6px 16px 28px}
+@media (max-width:520px){
+  .brand p{display:none}
+  .badge{display:none}
+  main{padding:14px 12px 50px}
+  .drop{padding:30px 14px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="cube">⛏</span>
+    <div>
+      <h1>网易版建筑导入器</h1>
+      <p>.schem / .schematic / .litematic / .nbt / .mcstructure → 网易版可导入结构包</p>
+    </div>
+  </div>
+  <span class="badge">浏览器本地转换</span>
+</header>
+
+<main>
+  <section class="drop" id="drop">
+    <div class="icon">🏰</div>
+    <p class="big">把建筑文件拖进来，或点击选择</p>
+    <p class="sub">支持 .schem · .schematic · .litematic · .nbt（结构方块）· .mcstructure　｜　不上传，断网也能用</p>
+    <input type="file" id="file" accept=".schem,.schematic,.litematic,.nbt,.mcstructure" hidden>
+  </section>
+  <div id="status" class="status"></div>
+
+  <section id="panel" hidden>
+    <div class="card">
+      <div class="row">
+        <div class="kv"><span class="k">文件</span><span class="v" id="fileName">—</span></div>
+        <div class="kv"><span class="k">大小</span><span class="v" id="fileSize">—</span></div>
+        <div class="kv"><span class="k">尺寸（宽×高×长）</span><span class="v" id="dims">—</span></div>
+        <div class="kv"><span class="k">方块数</span><span class="v" id="blocks">—</span></div>
+        <div class="kv"><span class="k">方块种类</span><span class="v" id="kinds">—</span></div>
+      </div>
+    </div>
+
+    <div class="card" id="previewWrap" hidden>
+      <div class="cardhead">
+        <h2>立体预览</h2>
+        <div class="tools">
+          <button class="ghost" id="btnRotate">旋转 90°</button>
+          <label class="zoom">缩放 <input type="range" id="zoom" min="0.4" max="2.6" step="0.1" value="1"></label>
+        </div>
+      </div>
+      <div class="canvasbox"><canvas id="preview"></canvas></div>
+      <p class="meta" id="previewMeta"></p>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><h2>导出</h2></div>
+      <div class="field">
+        <label for="structName">结构名称（游戏里 /structure load 用的名字，建议英文数字下划线）</label>
+        <input id="structName" value="structure" spellcheck="false">
+      </div>
+      <label class="check">
+        <input type="checkbox" id="legacy" checked>
+        <span>输出旧版方块名（推荐：网易版及基岩 1.20 以前更兼容）。取消勾选则输出 1.21+ 新方块名。</span>
+      </label>
+      <div class="btns">
+        <button class="primary" id="btnMcpack">导出 .mcpack（直接导入网易版）</button>
+        <button id="btnMcstructure">导出 .mcstructure</button>
+        <button id="btnSchem">导出 .schem（Java 版）</button>
+        <button class="ghost" id="btnAll">打包下载（含说明书）</button>
+      </div>
+      <div class="warn" id="warnBox" hidden></div>
+    </div>
+  </section>
+
+  <section class="guide">
+    <h2>导入到网易版的步骤</h2>
+    <h3>手机端（网易版）</h3>
+    <ol>
+      <li>点上面「导出 .mcpack」，把生成的包发到手机（QQ / 微信 / 数据线都行）。</li>
+      <li>在手机文件管理里点这个 .mcpack → 打开方式选「我的世界（网易版）」，装进「组件 / 我的组件」。</li>
+      <li>新建或进入存档 → 物品栏拿「结构方块」（<code>/give @s structure_block</code>）。</li>
+      <li>放下结构方块，长按改成「加载」模式，结构名填你导出时的名称，点「加载」，建筑就出现在你站的位置。</li>
+    </ol>
+    <h3>电脑端（网易版）</h3>
+    <ol>
+      <li>双击 .mcpack，或用启动器的「导入组件」；也可以解压后把 <code>structures/xxx.mcstructure</code> 放进存档的行为包。</li>
+      <li>进游戏对话栏输入 <code>/structure load 结构名 ~ ~ ~</code>，比结构方块快。</li>
+    </ol>
+    <h3>Java 版</h3>
+    <ol>
+      <li>把 .schem 放进 <code>.minecraft/config/worldedit/schematics/</code>，输入 <code>//schem load 名称</code> 再 <code>//paste -a</code>。</li>
+    </ol>
+    <div class="note">
+      <b>几点实话：</b>结构方块一次最多加载 64×64×64，超大建筑要分块导；方块朝向、半砖上下这类属性没有完整迁移，进游戏可能要手动补；网易版不同版本的「导入组件」入口位置不一样，如果打开方式里没有网易版，解压 .mcpack 手动放 structures 目录同样能用。
+    </div>
+  </section>
+</main>
+
+<footer>全部转换在浏览器本地完成，文件不会上传任何服务器</footer>
+
+<script>/* ================= 纯 JS 压缩/解压（不依赖浏览器 API，老 WebView 也能用） ================= */
+(function (root) {
+'use strict';
+
+const LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+const LEN_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+const DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+const DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+const CL_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+
+function buildTree(lengths) {
+  let max = 0;
+  for (let i = 0; i < lengths.length; i++) if (lengths[i] > max) max = lengths[i];
+  const blCount = new Array(max + 1).fill(0);
+  for (let i = 0; i < lengths.length; i++) if (lengths[i]) blCount[lengths[i]]++;
+  const nextCode = new Array(max + 1).fill(0);
+  let code = 0;
+  for (let bits = 1; bits <= max; bits++) {
+    code = (code + blCount[bits - 1]) << 1;
+    nextCode[bits] = code;
+  }
+  const map = new Map();
+  for (let i = 0; i < lengths.length; i++) {
+    const len = lengths[i];
+    if (!len) continue;
+    map.set(len * 65536 + nextCode[len], i);
+    nextCode[len]++;
+  }
+  return { map, max };
+}
+
+function inflateRaw(src, start, expected) {
+  let pos = start || 0;
+  let bitBuf = 0, bitCnt = 0;
+  let out = new Uint8Array(expected && expected > 0 ? expected : Math.max(1024, src.length * 4));
+  let outLen = 0;
+
+  function ensure(n) {
+    if (outLen + n <= out.length) return;
+    let cap = out.length * 2;
+    while (cap < outLen + n) cap *= 2;
+    const nb = new Uint8Array(cap);
+    nb.set(out.subarray(0, outLen));
+    out = nb;
+  }
+  function readBit() {
+    if (bitCnt === 0) {
+      if (pos >= src.length) throw new Error('压缩数据意外结束');
+      bitBuf = src[pos++];
+      bitCnt = 8;
+    }
+    const b = bitBuf & 1;
+    bitBuf >>= 1;
+    bitCnt--;
+    return b;
+  }
+  function readBits(n) {
+    let v = 0;
+    for (let i = 0; i < n; i++) v |= readBit() << i;
+    return v;
+  }
+  function decode(tree) {
+    let code = 0;
+    for (let len = 1; len <= tree.max; len++) {
+      code = (code << 1) | readBit();
+      const s = tree.map.get(len * 65536 + code);
+      if (s !== undefined) return s;
+    }
+    throw new Error('压缩数据损坏');
+  }
+
+  const fixedLit = (function () {
+    const l = new Array(288);
+    for (let i = 0; i < 144; i++) l[i] = 8;
+    for (let i = 144; i < 256; i++) l[i] = 9;
+    for (let i = 256; i < 280; i++) l[i] = 7;
+    for (let i = 280; i < 288; i++) l[i] = 8;
+    return buildTree(l);
+  })();
+  const fixedDist = buildTree(new Array(30).fill(5));
+
+  let final = 0;
+  while (!final) {
+    final = readBit();
+    const type = readBits(2);
+    if (type === 0) {
+      bitBuf = 0; bitCnt = 0;
+      if (pos + 4 > src.length) throw new Error('压缩数据意外结束');
+      const len = src[pos] | (src[pos + 1] << 8);
+      const nlen = src[pos + 2] | (src[pos + 3] << 8);
+      pos += 4;
+      if ((len ^ 0xffff) !== nlen) throw new Error('压缩块校验失败');
+      ensure(len);
+      for (let i = 0; i < len; i++) out[outLen++] = src[pos++];
+    } else if (type === 1 || type === 2) {
+      let lit, dist;
+      if (type === 1) {
+        lit = fixedLit; dist = fixedDist;
+      } else {
+        const hlit = readBits(5) + 257;
+        const hdist = readBits(5) + 1;
+        const hclen = readBits(4) + 4;
+        const clLens = new Array(19).fill(0);
+        for (let i = 0; i < hclen; i++) clLens[CL_ORDER[i]] = readBits(3);
+        const clTree = buildTree(clLens);
+        const lens = [];
+        while (lens.length < hlit + hdist) {
+          const sym = decode(clTree);
+          if (sym < 16) lens.push(sym);
+          else if (sym === 16) {
+            const prev = lens[lens.length - 1];
+            let r = 3 + readBits(2);
+            while (r--) lens.push(prev);
+          } else if (sym === 17) {
+            let r = 3 + readBits(3);
+            while (r--) lens.push(0);
+          } else {
+            let r = 11 + readBits(7);
+            while (r--) lens.push(0);
+          }
+        }
+        lit = buildTree(lens.slice(0, hlit));
+        dist = buildTree(lens.slice(hlit, hlit + hdist));
+      }
+      for (;;) {
+        const sym = decode(lit);
+        if (sym < 256) {
+          ensure(1);
+          out[outLen++] = sym;
+        } else if (sym === 256) {
+          break;
+        } else {
+          const li = sym - 257;
+          if (li >= LEN_BASE.length) throw new Error('压缩数据损坏');
+          const length = LEN_BASE[li] + readBits(LEN_EXTRA[li]);
+          const ds = decode(dist);
+          const distance = DIST_BASE[ds] + readBits(DIST_EXTRA[ds]);
+          if (distance > outLen) throw new Error('压缩数据损坏（回指越界）');
+          ensure(length);
+          let from = outLen - distance;
+          for (let i = 0; i < length; i++) out[outLen++] = out[from++];
+        }
+      }
+    } else {
+      throw new Error('不支持的压缩块类型');
+    }
+  }
+  return out.subarray(0, outLen);
+}
+
+function gunzip(src) {
+  const u = src instanceof Uint8Array ? src : new Uint8Array(src);
+  if (u.length < 18) throw new Error('压缩数据太短');
+  if (u[0] !== 0x1f || u[1] !== 0x8b) throw new Error('不是 gzip 数据');
+  const flg = u[3];
+  let p = 10;
+  if (flg & 4) { p += 2 + (u[p] | (u[p + 1] << 8)); }        // FEXTRA
+  if (flg & 8) { while (u[p++] !== 0) {} }                    // FNAME
+  if (flg & 16) { while (u[p++] !== 0) {} }                   // FCOMMENT
+  if (flg & 2) { p += 2; }                                    // FHCRC
+  const isize = (u[u.length - 4] | (u[u.length - 3] << 8) | (u[u.length - 2] << 16) | (u[u.length - 1] << 24)) >>> 0;
+  return inflateRaw(u, p, isize);
+}
+
+function zlibInflate(src) {
+  const u = src instanceof Uint8Array ? src : new Uint8Array(src);
+  if (u.length < 6) throw new Error('压缩数据太短');
+  const cmf = u[0], flg = u[1];
+  if ((cmf & 15) !== 8 || ((cmf << 8) | flg) % 31 !== 0) throw new Error('不是 zlib 数据');
+  let p = 2;
+  if (flg & 32) p += 4; // FDICT
+  return inflateRaw(u, p, 0);
+}
+
+/* ---- gzip 写入（stored 块，任何解压工具都认） ---- */
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) {
+    c ^= u8[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+  }
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function gzipStore(data) {
+  const u = data instanceof Uint8Array ? data : new Uint8Array(data);
+  const blocks = Math.max(1, Math.ceil(u.length / 65535));
+  const out = new Uint8Array(10 + u.length + blocks * 5 + 8);
+  const dv = new DataView(out.buffer);
+  let o = 0;
+  out[o++] = 0x1f; out[o++] = 0x8b; out[o++] = 8; out[o++] = 0;
+  // mtime = 0
+  out[o++] = 0; out[o++] = 0; out[o++] = 0; out[o++] = 0;
+  out[o++] = 0;  // XFL
+  out[o++] = 255; // OS unknown
+  let off = 0;
+  if (u.length === 0) {
+    out[o++] = 1; out[o++] = 0; out[o++] = 0; out[o++] = 0; out[o++] = 0;
+  }
+  while (off < u.length) {
+    const len = Math.min(65535, u.length - off);
+    const isFinal = off + len >= u.length ? 1 : 0;
+    out[o++] = isFinal;
+    out[o++] = len & 255; out[o++] = (len >> 8) & 255;
+    out[o++] = (~len) & 255; out[o++] = ((~len) >> 8) & 255;
+    out.set(u.subarray(off, off + len), o);
+    o += len;
+    off += len;
+  }
+  dv.setUint32(o, crc32(u), true); o += 4;
+  dv.setUint32(o, u.length >>> 0, true); o += 4;
+  return out;
+}
+
+root.ZIPlite = { inflateRaw, gunzip, zlibInflate, gzipStore, crc32 };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ================= 核心引擎：建筑文件解析 / 转换 ================= */
+(function (root) {
+'use strict';
+
+/* ---------- 压缩（纯 JS，兼容老 WebView） ---------- */
+function inflateMaybe(inBuf) {
+  const u8 = inBuf instanceof Uint8Array ? inBuf : new Uint8Array(inBuf);
+  if (u8.length > 1 && u8[0] === 0x1f && u8[1] === 0x8b) return ZIPlite.gunzip(u8);
+  if (u8.length > 1 && u8[0] === 0x78) { try { return ZIPlite.zlibInflate(u8); } catch (e) { } }
+  return u8;
+}
+async function maybeDecompress(buf) { return inflateMaybe(buf); }
+async function gzipBytes(u8) { return ZIPlite.gzipStore(u8); }
+
+/* ---------- NBT 读取 ---------- */
+class NR {
+  constructor(u8, le) {
+    this.u = u8; this.v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    this.p = 0; this.le = !!le;
+  }
+  _c(n) { if (this.p + n > this.u.length) throw new Error('数据不完整：文件可能损坏，或不是该格式的存档'); }
+  u8() { this._c(1); return this.u[this.p++]; }
+  i16() { this._c(2); const x = this.v.getInt16(this.p, this.le); this.p += 2; return x; }
+  i32() { this._c(4); const x = this.v.getInt32(this.p, this.le); this.p += 4; return x; }
+  i64() { this._c(8); const x = this.v.getBigInt64(this.p, this.le); this.p += 8; return x; }
+  u64() { this._c(8); const x = this.v.getBigUint64(this.p, this.le); this.p += 8; return x; }
+  f32() { this._c(4); const x = this.v.getFloat32(this.p, this.le); this.p += 4; return x; }
+  f64() { this._c(8); const x = this.v.getFloat64(this.p, this.le); this.p += 8; return x; }
+  str() {
+    this._c(2); const n = this.v.getUint16(this.p, this.le); this.p += 2; this._c(n);
+    const s = new TextDecoder('utf-8').decode(this.u.subarray(this.p, this.p + n)); this.p += n; return s;
+  }
+  bytes(n) { this._c(n); const b = this.u.subarray(this.p, this.p + n); this.p += n; return b; }
+}
+function readPayload(r, t) {
+  switch (t) {
+    case 1: { const b = r.u8(); return b > 127 ? b - 256 : b; }
+    case 2: return r.i16();
+    case 3: return r.i32();
+    case 4: return r.i64();
+    case 5: return r.f32();
+    case 6: return r.f64();
+    case 7: { const n = r.i32(); if (n < 0) throw new Error('字节数组长度异常'); return r.bytes(n); }
+    case 8: return r.str();
+    case 9: {
+      const st = r.u8(), n = r.i32(); if (n < 0) throw new Error('列表长度异常');
+      const a = new Array(n);
+      for (let i = 0; i < n; i++) a[i] = readPayload(r, st);
+      return a;
+    }
+    case 10: {
+      const o = {};
+      for (;;) {
+        const tt = r.u8(); if (tt === 0) break;
+        const nm = r.str(); o[nm] = readPayload(r, tt);
+      }
+      return o;
+    }
+    case 11: { const n = r.i32(); const a = new Int32Array(n); for (let i = 0; i < n; i++) a[i] = r.i32(); return a; }
+    case 12: { const n = r.i32(); const a = new Array(n); for (let i = 0; i < n; i++) a[i] = r.u64(); return a; }
+    default: throw new Error('未知的 NBT 标签类型 ' + t);
+  }
+}
+function readNBT(u8, le) {
+  const r = new NR(u8, le);
+  const t = r.u8();
+  if (t !== 10) throw new Error('不是有效的 NBT 结构文件');
+  r.str();
+  return readPayload(r, 10);
+}
+
+/* ---------- 字节写入 ---------- */
+class BW {
+  constructor(cap) { this.a = new Uint8Array(cap || 4096); this.n = 0; }
+  _g(k) {
+    if (this.n + k <= this.a.length) return;
+    let c = this.a.length * 2; while (c < this.n + k) c *= 2;
+    const b = new Uint8Array(c); b.set(this.a.subarray(0, this.n)); this.a = b;
+  }
+  u8(v) { this._g(1); this.a[this.n++] = v & 255; }
+  bytes(b) { this._g(b.length); this.a.set(b, this.n); this.n += b.length; }
+  out() { return this.a.slice(0, this.n); }
+}
+function NBTWriter(le) {
+  const w = new BW();
+  return {
+    w,
+    le,
+    u8(v) { w.u8(v); },
+    i16(v) { const b = new Uint8Array(2); new DataView(b.buffer).setInt16(0, v, le); w.bytes(b); },
+    i32(v) { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, v | 0, le); w.bytes(b); },
+    i64(v) { const b = new Uint8Array(8); new DataView(b.buffer).setBigInt64(0, BigInt(v), le); w.bytes(b); },
+    f32(v) { const b = new Uint8Array(4); new DataView(b.buffer).setFloat32(0, v, le); w.bytes(b); },
+    str(s) {
+      const e = new TextEncoder().encode(s);
+      const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, e.length, le); w.bytes(b); w.bytes(e);
+    },
+    head(type, name) { w.u8(type); this.str(name); },
+    lt(type) { w.u8(type); },
+    bytes(b) { w.bytes(b); },
+    end() { w.u8(0); },
+    out() { return w.out(); }
+  };
+}
+
+/* ---------- 颜色 & 旧版 ID ---------- */
+const COLORS = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'];
+const WOODS = ['oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak'];
+
+const LEGACY = {
+  0: ['air'], 1: ['stone', 'granite', 'polished_granite', 'diorite', 'polished_diorite', 'andesite', 'polished_andesite'],
+  2: ['grass_block'], 3: ['dirt', 'coarse_dirt', 'podzol'], 4: ['cobblestone'],
+  5: ['oak_planks', 'spruce_planks', 'birch_planks', 'jungle_planks', 'acacia_planks', 'dark_oak_planks'],
+  6: ['oak_sapling', 'spruce_sapling', 'birch_sapling', 'jungle_sapling', 'acacia_sapling', 'dark_oak_sapling'],
+  7: ['bedrock'], 8: ['water'], 9: ['water'], 10: ['lava'], 11: ['lava'],
+  12: ['sand', 'red_sand'], 13: ['gravel'], 14: ['gold_ore'], 15: ['iron_ore'], 16: ['coal_ore'],
+  17: ['oak_log', 'spruce_log', 'birch_log', 'jungle_log'],
+  18: ['oak_leaves', 'spruce_leaves', 'birch_leaves', 'jungle_leaves'],
+  19: ['sponge', 'wet_sponge'], 20: ['glass'], 21: ['lapis_ore'], 22: ['lapis_block'], 23: ['dispenser'],
+  24: ['sandstone', 'chiseled_sandstone', 'cut_sandstone'], 25: ['note_block'], 26: ['red_bed'],
+  27: ['rail'], 28: ['detector_rail'], 29: ['sticky_piston'], 30: ['cobweb'], 31: ['short_grass', 'fern'],
+  32: ['dead_bush'], 33: ['piston'], 34: ['piston_head'],
+  35: ['white_wool', 'orange_wool', 'magenta_wool', 'light_blue_wool', 'yellow_wool', 'lime_wool', 'pink_wool', 'gray_wool', 'light_gray_wool', 'cyan_wool', 'purple_wool', 'blue_wool', 'brown_wool', 'green_wool', 'red_wool', 'black_wool'],
+  37: ['dandelion'],
+  38: ['poppy', 'blue_orchid', 'allium', 'azure_bluet', 'red_tulip', 'orange_tulip', 'white_tulip', 'pink_tulip', 'oxeye_daisy'],
+  39: ['brown_mushroom'], 40: ['red_mushroom'], 41: ['gold_block'], 42: ['iron_block'],
+  43: ['smooth_stone_slab', 'sandstone_slab', 'petrified_oak_slab', 'cobblestone_slab', 'brick_slab', 'stone_brick_slab', 'nether_brick_slab', 'quartz_slab'],
+  44: ['smooth_stone_slab', 'sandstone_slab', 'petrified_oak_slab', 'cobblestone_slab', 'brick_slab', 'stone_brick_slab', 'nether_brick_slab', 'quartz_slab'],
+  45: ['bricks'], 46: ['tnt'], 47: ['bookshelf'], 48: ['mossy_cobblestone'], 49: ['obsidian'], 50: ['torch'],
+  51: ['fire'], 52: ['spawner'], 53: ['oak_stairs'], 54: ['chest'], 55: ['redstone_wire'], 56: ['diamond_ore'],
+  57: ['diamond_block'], 58: ['crafting_table'], 59: ['wheat'], 60: ['farmland'], 61: ['furnace'], 62: ['furnace'],
+  63: ['oak_sign'], 64: ['oak_door'], 65: ['ladder'], 66: ['rail'], 67: ['stone_stairs'], 68: ['oak_wall_sign'],
+  69: ['lever'], 70: ['stone_pressure_plate'], 71: ['iron_door'], 72: ['oak_pressure_plate'], 73: ['redstone_ore'],
+  74: ['redstone_ore'], 75: ['redstone_torch'], 76: ['redstone_torch'], 77: ['stone_button'], 78: ['snow'],
+  79: ['ice'], 80: ['snow_block'], 81: ['cactus'], 82: ['clay'], 83: ['sugar_cane'], 84: ['jukebox'],
+  85: ['oak_fence'], 86: ['pumpkin'], 87: ['netherrack'], 88: ['soul_sand'], 89: ['glowstone'], 90: ['nether_portal'],
+  91: ['jack_o_lantern'], 92: ['cake'], 93: ['repeater'], 94: ['repeater'],
+  95: ['white_stained_glass', 'orange_stained_glass', 'magenta_stained_glass', 'light_blue_stained_glass', 'yellow_stained_glass', 'lime_stained_glass', 'pink_stained_glass', 'gray_stained_glass', 'light_gray_stained_glass', 'cyan_stained_glass', 'purple_stained_glass', 'blue_stained_glass', 'brown_stained_glass', 'green_stained_glass', 'red_stained_glass', 'black_stained_glass'],
+  96: ['oak_trapdoor'], 97: ['infested_stone'], 98: ['stone_bricks', 'mossy_stone_bricks', 'cracked_stone_bricks', 'chiseled_stone_bricks'],
+  99: ['brown_mushroom_block'], 100: ['red_mushroom_block'], 101: ['iron_bars'], 102: ['glass_pane'], 103: ['melon'],
+  106: ['vine'], 107: ['oak_fence_gate'], 108: ['brick_stairs'], 109: ['stone_brick_stairs'], 110: ['mycelium'],
+  111: ['lily_pad'], 112: ['nether_bricks'], 113: ['nether_brick_fence'], 114: ['nether_brick_stairs'],
+  116: ['enchanting_table'], 118: ['cauldron'], 120: ['end_portal_frame'], 121: ['end_stone'], 122: ['dragon_egg'],
+  123: ['redstone_lamp'], 124: ['redstone_lamp'],
+  125: ['oak_planks', 'spruce_planks', 'birch_planks', 'jungle_planks', 'acacia_planks', 'dark_oak_planks'],
+  126: ['oak_planks', 'spruce_planks', 'birch_planks', 'jungle_planks', 'acacia_planks', 'dark_oak_planks'],
+  128: ['sandstone_stairs'], 129: ['emerald_ore'], 130: ['ender_chest'], 133: ['emerald_block'],
+  134: ['spruce_stairs'], 135: ['birch_stairs'], 136: ['jungle_stairs'], 137: ['command_block'], 138: ['beacon'],
+  139: ['cobblestone_wall', 'mossy_cobblestone_wall'], 145: ['anvil'], 146: ['trapped_chest'],
+  149: ['comparator'], 150: ['comparator'], 151: ['daylight_detector'], 152: ['redstone_block'],
+  153: ['nether_quartz_ore'], 154: ['hopper'], 155: ['quartz_block', 'chiseled_quartz_block', 'quartz_pillar'],
+  156: ['quartz_stairs'], 157: ['activator_rail'], 158: ['dropper'],
+  159: ['white_terracotta', 'orange_terracotta', 'magenta_terracotta', 'light_blue_terracotta', 'yellow_terracotta', 'lime_terracotta', 'pink_terracotta', 'gray_terracotta', 'light_gray_terracotta', 'cyan_terracotta', 'purple_terracotta', 'blue_terracotta', 'brown_terracotta', 'green_terracotta', 'red_terracotta', 'black_terracotta'],
+  160: ['white_stained_glass_pane', 'orange_stained_glass_pane', 'magenta_stained_glass_pane', 'light_blue_stained_glass_pane', 'yellow_stained_glass_pane', 'lime_stained_glass_pane', 'pink_stained_glass_pane', 'gray_stained_glass_pane', 'light_gray_stained_glass_pane', 'cyan_stained_glass_pane', 'purple_stained_glass_pane', 'blue_stained_glass_pane', 'brown_stained_glass_pane', 'green_stained_glass_pane', 'red_stained_glass_pane', 'black_stained_glass_pane'],
+  161: ['acacia_leaves', 'dark_oak_leaves'], 162: ['acacia_log', 'dark_oak_log'],
+  163: ['acacia_stairs'], 164: ['dark_oak_stairs'], 165: ['slime_block'], 166: ['barrier'], 167: ['iron_trapdoor'],
+  168: ['prismarine', 'prismarine_bricks', 'dark_prismarine'], 169: ['sea_lantern'], 170: ['hay_block'],
+  171: ['white_carpet', 'orange_carpet', 'magenta_carpet', 'light_blue_carpet', 'yellow_carpet', 'lime_carpet', 'pink_carpet', 'gray_carpet', 'light_gray_carpet', 'cyan_carpet', 'purple_carpet', 'blue_carpet', 'brown_carpet', 'green_carpet', 'red_carpet', 'black_carpet'],
+  172: ['terracotta'], 173: ['coal_block'], 174: ['packed_ice'],
+  179: ['red_sandstone', 'chiseled_red_sandstone', 'cut_red_sandstone'], 180: ['red_sandstone_stairs'],
+  181: ['red_sandstone_slab'], 182: ['red_sandstone_slab'],
+  198: ['end_rod'], 199: ['chorus_plant'], 200: ['chorus_flower'], 201: ['purpur_block'], 202: ['purpur_pillar'],
+  203: ['purpur_stairs'], 204: ['purpur_slab'], 205: ['purpur_slab'], 206: ['end_stone_bricks'],
+  208: ['dirt_path'], 210: ['repeating_command_block'], 211: ['chain_command_block'],
+  213: ['magma_block'], 214: ['nether_wart_block'], 215: ['red_nether_bricks'], 216: ['bone_block'],
+  251: ['white_concrete', 'orange_concrete', 'magenta_concrete', 'light_blue_concrete', 'yellow_concrete', 'lime_concrete', 'pink_concrete', 'gray_concrete', 'light_gray_concrete', 'cyan_concrete', 'purple_concrete', 'blue_concrete', 'brown_concrete', 'green_concrete', 'red_concrete', 'black_concrete'],
+  252: ['white_concrete_powder', 'orange_concrete_powder', 'magenta_concrete_powder', 'light_blue_concrete_powder', 'yellow_concrete_powder', 'lime_concrete_powder', 'pink_concrete_powder', 'gray_concrete_powder', 'light_gray_concrete_powder', 'cyan_concrete_powder', 'purple_concrete_powder', 'blue_concrete_powder', 'brown_concrete_powder', 'green_concrete_powder', 'red_concrete_powder', 'black_concrete_powder']
+};
+function legacyName(id, data) {
+  const arr = LEGACY[id];
+  if (!arr) return 'minecraft:unknown_' + id;
+  return 'minecraft:' + arr[Math.min(data | 0, arr.length - 1)];
+}
+
+/* ---------- 模型 ---------- */
+function makeModel(sx, sy, sz) {
+  return { sx, sy, sz, palette: [], data: new Int32Array(sx * sy * sz) };
+}
+function paletteIndex(model, name, states, map) {
+  const st = states || {};
+  const key = name + '|' + JSON.stringify(st);
+  if (map.has(key)) return map.get(key);
+  const idx = model.palette.length;
+  model.palette.push({ name, states: st });
+  map.set(key, idx);
+  return idx;
+}
+function ensureAir(model, map) {
+  // 保证调色板里有 air（Bedrock 导出需要）
+  for (let i = 0; i < model.palette.length; i++) if (model.palette[i].name === 'minecraft:air') return i;
+  return paletteIndex(model, 'minecraft:air', {}, map);
+}
+
+/* ---------- 各格式解析 ---------- */
+function parseSchematic(root) {
+  const W = root.Width | 0, H = root.Height | 0, L = root.Length | 0;
+  if (!W || !H || !L) throw new Error('这是 .schematic 文件吗？缺少 Width/Height/Length');
+  const blocks = root.Blocks, data = root.Data, add = root.AddBlocks;
+  if (!blocks) throw new Error('缺少 Blocks 数据');
+  const m = makeModel(W, H, L), map = new Map();
+  const total = W * H * L;
+  for (let i = 0; i < total; i++) {
+    let id = blocks[i] & 255;
+    let dd = data ? (data[i] & 15) : 0;
+    if (add) {
+      const a = add[i >> 1] & 255;
+      id |= ((i & 1) ? (a & 15) : (a >> 4)) << 8;
+    }
+    m.data[i] = paletteIndex(m, legacyName(id, dd), {}, map);
+  }
+  return m;
+}
+
+function parseSchem(root) {
+  const W = root.Width | 0, H = root.Height | 0, L = root.Length | 0;
+  if (!W || !H || !L) throw new Error('这是 .schem 文件吗？缺少 Width/Height/Length');
+  const pal = root.Palette || root.palette;
+  if (!pal) throw new Error('缺少 Palette（不支持 v1 之前的旧格式）');
+  const names = [];
+  for (const k in pal) {
+    const v = pal[k] | 0;
+    names[v] = k;
+  }
+  for (let i = 0; i < names.length; i++) if (!names[i]) names[i] = 'minecraft:air';
+  const bd = root.BlockData;
+  if (!bd) throw new Error('缺少 BlockData');
+  const m = makeModel(W, H, L), map = new Map();
+  const total = W * H * L;
+  const cache = new Array(names.length);
+  let p = 0;
+  for (let i = 0; i < total; i++) {
+    let value = 0, shift = 0, b;
+    do {
+      if (p >= bd.length) throw new Error('BlockData 长度不足，文件可能损坏');
+      b = bd[p++];
+      value |= (b & 127) << shift;
+      shift += 7;
+    } while (b & 128);
+    const nm = names[value] || 'minecraft:air';
+    if (cache[value] === undefined) {
+      const br = nm.indexOf('[');
+      if (br > 0) {
+        const base = nm.slice(0, br);
+        const st = {};
+        nm.slice(br + 1, nm.length - 1).split(',').forEach(kv => {
+          const eq = kv.indexOf('=');
+          if (eq > 0) st[kv.slice(0, eq)] = kv.slice(eq + 1);
+        });
+        cache[value] = paletteIndex(m, base, st, map);
+      } else {
+        cache[value] = paletteIndex(m, nm, {}, map);
+      }
+    }
+    m.data[i] = cache[value];
+  }
+  return m;
+}
+
+function parseJavaStructure(root) {
+  const size = root.size || root.Size;
+  const pal = root.palette || root.Palette;
+  const blocks = root.blocks || root.Blocks;
+  if (!size || !pal || !blocks) throw new Error('不是标准的结构方块 .nbt 文件');
+  const W = size[0] | 0, H = size[1] | 0, L = size[2] | 0;
+  const m = makeModel(W, H, L), map = new Map();
+  const palIdx = pal.map(p => paletteIndex(m, p.Name || 'minecraft:air', p.Properties || {}, map));
+  ensureAir(m, map);
+  for (const b of blocks) {
+    const p = b.pos || b.Pos;
+    if (!p) continue;
+    const x = p[0] | 0, y = p[1] | 0, z = p[2] | 0;
+    if (x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= L) continue;
+    const i = (y * L + z) * W + x;
+    m.data[i] = palIdx[b.state | 0] !== undefined ? palIdx[b.state | 0] : 0;
+  }
+  return m;
+}
+
+function parseLitematic(root) {
+  const regions = root.Regions;
+  if (!regions) throw new Error('不是 Litematica .litematic 文件（缺少 Regions）');
+  const list = [];
+  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (const key in regions) {
+    const r = regions[key];
+    if (!r || !r.BlockStates || !r.BlockStatePalette) continue;
+    const pos = r.Position || { x: 0, y: 0, z: 0 };
+    const sz = r.Size || { x: 0, y: 0, z: 0 };
+    const ax = Math.abs(sz.x), ay = Math.abs(sz.y), az = Math.abs(sz.z);
+    if (!ax || !ay || !az) continue;
+    const ox = sz.x < 0 ? (pos.x + sz.x + 1) : pos.x;
+    const oy = sz.y < 0 ? (pos.y + sz.y + 1) : pos.y;
+    const oz = sz.z < 0 ? (pos.z + sz.z + 1) : pos.z;
+    list.push({ ox, oy, oz, ax, ay, az, r, flipX: sz.x < 0, flipZ: sz.z < 0 });
+    minX = Math.min(minX, ox); minY = Math.min(minY, oy); minZ = Math.min(minZ, oz);
+    maxX = Math.max(maxX, ox + ax - 1); maxY = Math.max(maxY, oy + ay - 1); maxZ = Math.max(maxZ, oz + az - 1);
+  }
+  if (!list.length) throw new Error('没有找到可用的建筑区域');
+  const W = maxX - minX + 1, H = maxY - minY + 1, L = maxZ - minZ + 1;
+  const m = makeModel(W, H, L), map = new Map();
+  ensureAir(m, map);
+  for (const it of list) {
+    const palEntry = it.r.BlockStatePalette.map(p => paletteIndex(m, p.Name || 'minecraft:air', p.Properties || {}, map));
+    const longs = it.r.BlockStates.map(v => BigInt(v));
+    const palCount = it.r.BlockStatePalette.length;
+    const bits = Math.max(2, Math.ceil(Math.log2(Math.max(2, palCount))));
+    const total = it.ax * it.ay * it.az;
+    const mask = (1n << BigInt(bits)) - 1n;
+    for (let i = 0; i < total; i++) {
+      const bitOff = i * bits;
+      const startLong = Math.floor(bitOff / 64);
+      const startBit = bitOff % 64;
+      let val;
+      if (startBit + bits <= 64) {
+        val = Number((longs[startLong] >> BigInt(startBit)) & mask);
+      } else {
+        const firstBits = 64 - startBit;
+        const a = longs[startLong] >> BigInt(startBit);
+        const b = longs[startLong + 1] & ((1n << BigInt(bits - firstBits)) - 1n);
+        val = Number(((a | (b << BigInt(firstBits))) & mask));
+      }
+      if (val >= palEntry.length) val = 0;
+      let lx = i % it.ax;
+      let rem = Math.floor(i / it.ax);
+      let lz = rem % it.az;
+      let ly = Math.floor(rem / it.az);
+      if (it.flipX) lx = it.ax - 1 - lx;
+      if (it.flipZ) lz = it.az - 1 - lz;
+      const gx = it.ox + lx - minX, gy = it.oy + ly - minY, gz = it.oz + lz - minZ;
+      m.data[(gy * L + gz) * W + gx] = palEntry[val];
+    }
+  }
+  return m;
+}
+
+function parseMcstructure(root) {
+  const size = root.size;
+  const st = root.structure;
+  if (!size || !st) throw new Error('不是基岩/网易版 .mcstructure 文件');
+  const X = size[0] | 0, Y = size[1] | 0, Z = size[2] | 0;
+  const bi = st.block_indices && st.block_indices[0];
+  const bp = (st.palette && st.palette.default && st.palette.default.block_palette) || [];
+  if (!bi) throw new Error('缺少 block_indices');
+  const m = makeModel(X, Y, Z), map = new Map();
+  const palIdx = bp.map(p => paletteIndex(m, p.name || 'minecraft:air', p.states || {}, map));
+  ensureAir(m, map);
+  for (let x = 0; x < X; x++) {
+    for (let y = 0; y < Y; y++) {
+      for (let z = 0; z < Z; z++) {
+        const src = (x * Y + y) * Z + z;
+        let v = bi[src] | 0;
+        if (v < 0 || v >= palIdx.length) v = palIdx.length ? palIdx[0] : 0;
+        m.data[(y * Z + z) * X + x] = palIdx[v];
+      }
+    }
+  }
+  return m;
+}
+
+/* ---------- 统一入口 ---------- */
+var currentPackName = null;
+/* ---------- 读取 zip/mcpack ---------- */
+function readZip(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let e = -1;
+  for (let i = u8.length - 22; i >= 0; i--) {
+    if (u8[i] === 0x50 && u8[i + 1] === 0x4b && u8[i + 2] === 5 && u8[i + 3] === 6) { e = i; break; }
+  }
+  if (e < 0) return null;
+  const n = dv.getUint16(e + 10, true);
+  let p = dv.getUint32(e + 16, true);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true);
+    const csize = dv.getUint32(p + 20, true);
+    const usize = dv.getUint32(p + 24, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const lho = dv.getUint32(p + 42, true);
+    const name = new TextDecoder('utf-8').decode(u8.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + elen + clen;
+    const ln = dv.getUint16(lho + 26, true), le = dv.getUint16(lho + 28, true);
+    const start = lho + 30 + ln + le;
+    const raw = u8.subarray(start, start + csize);
+    let data = raw;
+    if (method === 8) { try { data = ZIPlite.inflateRaw(raw, 0, usize); } catch (err) { continue; } }
+    out.push({ name: name, data: data });
+  }
+  return out;
+}
+
+async function parseAny(fileName, buffer) {
+  let u8 = await maybeDecompress(buffer);
+  const lower = (fileName || '').toLowerCase();
+  if (u8.length > 4 && u8[0] === 0x50 && u8[1] === 0x4b) {
+    const files = readZip(u8);
+    if (!files) throw new Error('压缩包已损坏，无法打开');
+    const hit = files.find(f => /\.(mcstructure|schem|litematic|schematic|nbt)$/i.test(f.name) && !/manifest\.json$/i.test(f.name));
+    if (!hit) throw new Error('压缩包里没有找到建筑文件（.mcstructure / .schem / .litematic）');
+    currentPackName = hit.name.split('/').pop();
+    return parseAny(hit.name, hit.data);
+  }
+  const root = readNBT(u8, lower.endsWith('.mcstructure'));
+  let model;
+  if (lower.endsWith('.mcstructure')) model = parseMcstructure(root);
+  else if (lower.endsWith('.litematic')) model = parseLitematic(root);
+  else if (lower.endsWith('.schem')) model = parseSchem(root);
+  else if (lower.endsWith('.schematic')) model = parseSchematic(root);
+  else if (lower.endsWith('.nbt')) model = parseJavaStructure(root);
+  else {
+    // 猜
+    if (root.structure) model = parseMcstructure(root);
+    else if (root.Regions) model = parseLitematic(root);
+    else if (root.BlockData && root.Palette) model = parseSchem(root);
+    else if (root.Blocks) model = parseSchematic(root);
+    else if (root.size && root.palette && root.blocks) model = parseJavaStructure(root);
+    else throw new Error('无法识别的建筑文件格式');
+  }
+  return model;
+}
+
+/* ---------- Java → 基岩（旧版名，网易版兼容）---------- */
+function toBedrock(name, states) {
+  const id = name.replace(/^minecraft:/, '');
+  let m;
+  if (id === 'grass_block') return ['minecraft:grass', {}];
+  if (id === 'cobweb') return ['minecraft:web', {}];
+  if (id === 'bricks') return ['minecraft:brick_block', {}];
+  if (id === 'nether_bricks') return ['minecraft:nether_brick', {}];
+  if (id === 'terracotta') return ['minecraft:hardened_clay', {}];
+  if (id === 'dirt_path') return ['minecraft:grass_path', {}];
+  if (id === 'short_grass' || id === 'grass') return ['minecraft:tallgrass', { tall_grass_type: 'default' }];
+  if (id === 'tall_grass') return ['minecraft:tallgrass', { tall_grass_type: 'tall' }];
+  if (id === 'fern') return ['minecraft:tallgrass', { tall_grass_type: 'fern' }];
+  if (id === 'large_fern') return ['minecraft:double_plant', { double_plant_type: 'fern' }];
+  if (id === 'stone') return ['minecraft:stone', { stone_type: 'stone' }];
+  if (id === 'granite') return ['minecraft:stone', { stone_type: 'granite' }];
+  if (id === 'polished_granite') return ['minecraft:stone', { stone_type: 'granite_smooth' }];
+  if (id === 'diorite') return ['minecraft:stone', { stone_type: 'diorite' }];
+  if (id === 'polished_diorite') return ['minecraft:stone', { stone_type: 'diorite_smooth' }];
+  if (id === 'andesite') return ['minecraft:stone', { stone_type: 'andesite' }];
+  if (id === 'polished_andesite') return ['minecraft:stone', { stone_type: 'andesite_smooth' }];
+  if ((m = id.match(/^(.+)_planks$/)) && WOODS.includes(m[1])) return ['minecraft:planks', { wood_type: m[1] }];
+  if ((m = id.match(/^(.+)_log$/)) && WOODS.includes(m[1])) return ['minecraft:log', { old_log_type: m[1], pillar_axis: 'y' }];
+  if ((m = id.match(/^(.+)_wood$/)) && WOODS.includes(m[1])) return ['minecraft:wood', { old_log_type: m[1], pillar_axis: 'y' }];
+  if ((m = id.match(/^(.+)_leaves$/)) && WOODS.includes(m[1])) return ['minecraft:leaves', { old_leaf_type: m[1] }];
+  if ((m = id.match(/^(.+)_stairs$/)) && WOODS.includes(m[1])) return ['minecraft:wooden_stairs', { wood_type: m[1] }];
+  if ((m = id.match(/^(.+)_slab$/)) && WOODS.includes(m[1])) return ['minecraft:wooden_slab', { wood_type: m[1] }];
+  if ((m = id.match(/^(.+)_fence_gate$/)) && WOODS.includes(m[1])) return ['minecraft:fence_gate', { wood_type: m[1] }];
+  if ((m = id.match(/^(.+)_fence$/)) && WOODS.includes(m[1])) return ['minecraft:fence', { wood_type: m[1] }];
+  if ((m = id.match(/^(.+)_wool$/)) && COLORS.includes(m[1])) return ['minecraft:wool', { color: m[1] }];
+  if ((m = id.match(/^(.+)_carpet$/)) && COLORS.includes(m[1])) return ['minecraft:carpet', { color: m[1] }];
+  if ((m = id.match(/^(.+)_concrete_powder$/)) && COLORS.includes(m[1])) return ['minecraft:concrete_powder', { color: m[1] }];
+  if ((m = id.match(/^(.+)_concrete$/)) && COLORS.includes(m[1])) return ['minecraft:concrete', { color: m[1] }];
+  if ((m = id.match(/^(.+)_terracotta$/)) && COLORS.includes(m[1])) return ['minecraft:stained_hardened_clay', { color: m[1] }];
+  if ((m = id.match(/^(.+)_stained_glass_pane$/)) && COLORS.includes(m[1])) return ['minecraft:stained_glass_pane', { color: m[1] }];
+  if ((m = id.match(/^(.+)_stained_glass$/)) && COLORS.includes(m[1])) return ['minecraft:stained_glass', { color: m[1] }];
+  return [name, {}];
+}
+
+
+root.MC = {
+  parseAny, toBedrock, readNBT, gzipBytes, maybeDecompress, legacyName,
+  NBTWriter, BW, makeModel, paletteIndex, ensureAir
+};
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>/* ================= 导出模块 ================= */
+(function (root) {
+'use strict';
+const NBTWriter = root.MC.NBTWriter, BW = root.MC.BW;
+
+/* ---------- 基岩名 → Java 名 ---------- */
+const REV_COLOR = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'];
+function toJava(name, states) {
+  const id = name.replace(/^minecraft:/, '');
+  const st = states || {};
+  switch (id) {
+    case 'grass': return ['minecraft:grass_block', {}];
+    case 'web': return ['minecraft:cobweb', {}];
+    case 'brick_block': return ['minecraft:bricks', {}];
+    case 'nether_brick': return ['minecraft:nether_bricks', {}];
+    case 'hardened_clay': return ['minecraft:terracotta', {}];
+    case 'grass_path': return ['minecraft:dirt_path', {}];
+    case 'tallgrass':
+      if (st.tall_grass_type === 'tall') return ['minecraft:tall_grass', {}];
+      if (st.tall_grass_type === 'fern') return ['minecraft:fern', {}];
+      return ['minecraft:short_grass', {}];
+    case 'stone':
+      if (st.stone_type && st.stone_type !== 'stone') {
+        const map = { granite: 'granite', granite_smooth: 'polished_granite', diorite: 'diorite', diorite_smooth: 'polished_diorite', andesite: 'andesite', andesite_smooth: 'polished_andesite' };
+        if (map[st.stone_type]) return ['minecraft:' + map[st.stone_type], {}];
+      }
+      return ['minecraft:stone', {}];
+    case 'planks': return ['minecraft:' + (st.wood_type || 'oak') + '_planks', {}];
+    case 'log': return ['minecraft:' + (st.old_log_type || 'oak') + '_log', {}];
+    case 'wood': return ['minecraft:' + (st.old_log_type || 'oak') + '_wood', {}];
+    case 'leaves': return ['minecraft:' + (st.old_leaf_type || 'oak') + '_leaves', { persistent: 'false' }];
+    case 'wooden_stairs': return ['minecraft:' + (st.wood_type || 'oak') + '_stairs', { facing: 'north', half: 'bottom', shape: 'straight' }];
+    case 'wooden_slab': return ['minecraft:' + (st.wood_type || 'oak') + '_slab', { type: st.top_slot_bit ? 'top' : 'bottom' }];
+    case 'wool': return ['minecraft:' + (st.color || 'white') + '_wool', {}];
+    case 'carpet': return ['minecraft:' + (st.color || 'white') + '_carpet', {}];
+    case 'concrete': return ['minecraft:' + (st.color || 'white') + '_concrete', {}];
+    case 'concrete_powder': return ['minecraft:' + (st.color || 'white') + '_concrete_powder', {}];
+    case 'stained_hardened_clay': return ['minecraft:' + (st.color || 'white') + '_terracotta', {}];
+    case 'stained_glass': return ['minecraft:' + (st.color || 'white') + '_stained_glass', {}];
+    case 'stained_glass_pane': return ['minecraft:' + (st.color || 'white') + '_stained_glass_pane', {}];
+    default: return [name, {}];
+  }
+}
+
+/* ---------- 导出 .mcstructure（基岩/网易版结构文件，小端 NBT）---------- */
+function toMcstructure(model, opts) {
+  opts = opts || {};
+  const sx = model.sx, sy = model.sy, sz = model.sz;
+  const palMap = new Map();
+  const bedrockPal = [];
+  const mapArr = new Int32Array(model.palette.length);
+  function addPal(name, states) {
+    const key = name + '|' + JSON.stringify(states);
+    if (palMap.has(key)) return palMap.get(key);
+    const i = bedrockPal.length;
+    bedrockPal.push({ name, states });
+    palMap.set(key, i);
+    return i;
+  }
+  addPal('minecraft:air', {});
+  const unmapped = [];
+  for (let i = 0; i < model.palette.length; i++) {
+    const p = model.palette[i];
+    if (p.name === 'minecraft:air') { mapArr[i] = 0; continue; }
+    let bn = p.name, bs = opts.legacy === false ? p.states : null;
+    if (opts.legacy === false) {
+      if (bn === 'minecraft:grass_block') bn = 'minecraft:grass';
+      if (bn === 'minecraft:cobweb') bn = 'minecraft:web';
+      if (bn === 'minecraft:bricks') bn = 'minecraft:brick_block';
+      if (bn === 'minecraft:nether_bricks') bn = 'minecraft:nether_brick';
+    } else {
+      const r = toB(p.name, p.states);
+      bn = r[0]; bs = r[1];
+    }
+    if (!bs) bs = {};
+    mapArr[i] = addPal(bn, bs);
+    if (!p.name.startsWith('minecraft:') && unmapped.indexOf(p.name) < 0) unmapped.push(p.name);
+  }
+
+  const count = sx * sy * sz;
+  const idx = new Int32Array(count);
+  let k = 0;
+  for (let x = 0; x < sx; x++) {
+    for (let y = 0; y < sy; y++) {
+      for (let z = 0; z < sz; z++) {
+        idx[k++] = mapArr[model.data[(y * sz + z) * sx + x]];
+      }
+    }
+  }
+
+  const w = NBTWriter(true);
+  w.head(10, '');
+  w.head(3, 'format_version'); w.i32(1);
+  w.head(9, 'size'); w.u8(3); w.i32(3); w.i32(sx); w.i32(sy); w.i32(sz);
+  w.head(10, 'structure');
+
+  w.head(9, 'block_indices'); w.u8(9); w.i32(2);
+  w.u8(3); w.i32(count);
+  for (let i = 0; i < count; i++) w.i32(idx[i]);
+  w.u8(3); w.i32(count);
+  for (let i = 0; i < count; i++) w.i32(-1);
+
+  w.head(10, 'palette');
+  w.head(10, 'default');
+  w.head(9, 'block_palette'); w.u8(10); w.i32(bedrockPal.length);
+  for (const b of bedrockPal) {
+    w.head(8, 'name'); w.str(b.name);
+    w.head(10, 'states');
+    for (const kk in b.states) {
+      const v = b.states[kk];
+      if (typeof v === 'boolean') { w.head(1, kk); w.u8(v ? 1 : 0); }
+      else if (typeof v === 'number') { w.head(3, kk); w.i32(v); }
+      else { w.head(8, kk); w.str(String(v)); }
+    }
+    w.end();
+    w.head(3, 'version'); w.i32(opts.version || 17959425);
+    w.end();
+  }
+  w.head(10, 'block_position_data');
+  w.end();
+  w.end();
+  w.end();
+
+  w.head(9, 'entities'); w.u8(10); w.i32(0);
+  w.end();
+  w.head(9, 'structure_world_origin'); w.u8(3); w.i32(3); w.i32(0); w.i32(0); w.i32(0);
+  w.end();
+  return w.out();
+}
+
+/* 局部引用 toBedrock（定义在 core.js 中，通过 root.MC 暴露） */
+function toB(name, states) {
+  return root.MC.toBedrock(name, states);
+}
+
+/* ---------- 导出 .schem（Sponge v2，大端 NBT + gzip）---------- */
+async function toSchem(model, name) {
+  const sx = model.sx, sy = model.sy, sz = model.sz;
+  const palMap = new Map();
+  const javaPal = [];
+  const mapArr = new Int32Array(model.palette.length);
+  function addPal(n, st) {
+    let key = n;
+    const ks = Object.keys(st || {}).sort();
+    if (ks.length) key += '[' + ks.map(k => k + '=' + st[k]).join(',') + ']';
+    if (palMap.has(key)) return palMap.get(key);
+    const i = javaPal.length; javaPal.push(key); palMap.set(key, i); return i;
+  }
+  for (let i = 0; i < model.palette.length; i++) {
+    const p = model.palette[i];
+    if (p.name === 'minecraft:air') { mapArr[i] = addPal('minecraft:air', {}); continue; }
+    const r = toJava(p.name, p.states);
+    mapArr[i] = addPal(r[0], r[1]);
+  }
+  const count = sx * sy * sz;
+  const bd = new BW(count * 2 + 16);
+  for (let y = 0; y < sy; y++) {
+    for (let z = 0; z < sz; z++) {
+      for (let x = 0; x < sx; x++) {
+        let v = mapArr[model.data[(y * sz + z) * sx + x]];
+        do {
+          let b = v & 127; v >>>= 7;
+          if (v) b |= 128;
+          bd.u8(b);
+        } while (v);
+      }
+    }
+  }
+  const w = NBTWriter(false);
+  w.head(10, '');
+  w.head(3, 'Version'); w.i32(2);
+  w.head(3, 'DataVersion'); w.i32(3700);
+  w.head(2, 'Width'); w.i16(sx);
+  w.head(2, 'Height'); w.i16(sy);
+  w.head(2, 'Length'); w.i16(sz);
+  w.head(3, 'PaletteMax'); w.i32(javaPal.length);
+  w.head(10, 'Palette');
+  for (let i = 0; i < javaPal.length; i++) { w.head(3, javaPal[i]); w.i32(i); }
+  w.end();
+  w.head(7, 'BlockData'); w.i32(bd.n); w.bytes(bd.out());
+  w.head(11, 'Offset'); w.i32(3); w.i32(0); w.i32(0); w.i32(0);
+  w.head(10, 'Metadata');
+  w.head(11, 'WEOffset'); w.i32(3); w.i32(0); w.i32(0); w.i32(0);
+  w.head(8, 'Name'); w.str(name || 'structure');
+  w.end();
+  w.end();
+  return root.MC.gzipBytes(w.out());
+}
+
+/* ---------- CRC32 + ZIP（仅存储，不压缩）---------- */
+const CRC_TABLE = (function () {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const nb = enc.encode(f.name);
+    const data = f.data;
+    const crc = crc32(data);
+    const lh = new Uint8Array(30 + nb.length);
+    const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true); dv.setUint16(8, 0, true);
+    dv.setUint16(10, 0, true); dv.setUint16(12, 0, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+    dv.setUint16(26, nb.length, true); dv.setUint16(28, 0, true);
+    lh.set(nb, 30);
+    parts.push(lh, data);
+    const ch = new Uint8Array(46 + nb.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nb.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true); cv.setUint32(42, offset, true);
+    ch.set(nb, 46);
+    central.push(ch);
+    offset += lh.length + data.length;
+  }
+  let cenSize = 0;
+  for (const c of central) cenSize += c.length;
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cenSize, true); ev.setUint32(16, offset, true);
+  const all = [];
+  for (const p of parts) all.push(p);
+  for (const c of central) all.push(c);
+  all.push(end);
+  let total = 0; for (const p of all) total += p.length;
+  const out = new Uint8Array(total);
+  let o = 0; for (const p of all) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+/* ---------- .mcpack（网易版可导入的组件包）---------- */
+function uuid4() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+function safeName(n) {
+  return (n || 'structure').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) || 'structure';
+}
+function toMcpack(model, name, opts) {
+  const structure = toMcstructure(model, opts);
+  const packName = safeName(name);
+  const manifest = {
+    format_version: 2,
+    header: {
+      name: packName + ' 建筑结构',
+      description: '由建筑导入器生成，可在网易版/基岩版中用结构方块加载',
+      uuid: uuid4(),
+      version: [1, 0, 0],
+      min_engine_version: [1, 16, 0]
+    },
+    modules: [{
+      type: 'data',
+      description: '建筑结构包',
+      uuid: uuid4(),
+      version: [1, 0, 0]
+    }]
+  };
+  return zipStore([
+    { name: 'manifest.json', data: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) },
+    { name: 'structures/' + packName + '.mcstructure', data: structure }
+  ]);
+}
+
+root.MC = root.MC || {};
+root.MC.toMcstructure = toMcstructure;
+root.MC.toSchem = toSchem;
+root.MC.toMcpack = toMcpack;
+root.MC.zipStore = zipStore;
+root.MC.toJava = toJava;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>/* ================= 界面逻辑 ================= */
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const MC = window.MC;
+
+let model = null, fileName = '', rot = 0, zoom = 1, busy = false, fileSize = 0;
+let unmapped = [];
+
+/* ---------- 颜色 ---------- */
+const COLORMAP = {
+  white: [238, 238, 238], orange: [232, 118, 20], magenta: [190, 80, 190], light_blue: [88, 168, 228], yellow: [248, 216, 60],
+  lime: [110, 200, 60], pink: [240, 150, 180], gray: [86, 86, 86], light_gray: [168, 168, 168], cyan: [56, 160, 160],
+  purple: [126, 58, 176], blue: [52, 84, 200], brown: [112, 70, 40], green: [62, 110, 40], red: [172, 50, 50], black: [26, 26, 26]
+};
+function hashColor(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return [110 + (h & 63), 100 + ((h >> 6) & 55), 90 + ((h >> 12) & 50)];
+}
+function colorOf(name) {
+  const id = name.replace(/^minecraft:/, '');
+  if (id === 'air') return null;
+  let m;
+  for (const c in COLORMAP) {
+    if (id.startsWith(c + '_') && /(wool|concrete|concrete_powder|carpet|terracotta|stained_glass|stained_glass_pane|shulker_box)$/.test(id)) return COLORMAP[c];
+    if (id === c + '_bed') return COLORMAP[c];
+  }
+  if (/(^|_)(grass|leaves|vine|fern|bush|sapling|lily_pad|moss|azalea|crop|wheat|carrots|potato|melon_stem|pumpkin_stem|sugar_cane|cactus|bamboo)/.test(id)) return [86, 148, 64];
+  if (/water|ice$/.test(id)) return [70, 120, 210];
+  if (/lava|magma|fire|glowstone|torch|lantern|jack_o_lantern|redstone_lamp/.test(id)) return [230, 150, 60];
+  if (/sand|end_stone|soul_sand/.test(id)) return [222, 208, 160];
+  if (/obsidian|barrier|bedrock/.test(id)) return [40, 36, 52];
+  if (/glass/.test(id)) return [176, 214, 232];
+  if (/brick/.test(id)) return [160, 88, 74];
+  if (/quartz|snow|white_concrete/.test(id)) return [234, 234, 234];
+  if (/gold|_ore$/.test(id) && /gold/.test(id)) return [230, 190, 70];
+  if (/iron|anvil|hopper|cauldron/.test(id)) return [196, 196, 196];
+  if (/diamond/.test(id)) return [110, 220, 220];
+  if (/emerald/.test(id)) return [70, 200, 130];
+  if (/lapis/.test(id)) return [50, 80, 190];
+  if (/redstone/.test(id)) return [180, 50, 50];
+  if (/coal|black/.test(id)) return [50, 50, 50];
+  if (/nether/.test(id)) return [110, 60, 60];
+  if (/purpur|end_/.test(id)) return [170, 130, 190];
+  if (/terracotta|hardened_clay/.test(id)) return [160, 106, 76];
+  if (/planks|log|wood|fence|door|trapdoor|crafting|bookshelf|barrel|chest|ladder|sign|slab|stairs|litemat/.test(id)) return [176, 140, 92];
+  if (/stone|cobble|andesite|diorite|granite|gravel|slate|tuff|deepslate/.test(id)) return [138, 138, 138];
+  if (/dirt|podzol|farmland|mycelium|path/.test(id)) return [124, 92, 62];
+  if (/pumpkin|carved/.test(id)) return [214, 138, 46];
+  if (/slime|honey/.test(id)) return [140, 200, 110];
+  return hashColor(id);
+}
+function alphaOf(name) {
+  return /glass|water|ice$|leaves/.test(name) ? 0.62 : 1;
+}
+
+/* ---------- 预览 ---------- */
+const canvas = $('#preview');
+function renderPreview() {
+  if (!model) return;
+  const { sx, sy, sz } = model;
+  const palNames = model.palette.map(p => p.name);
+  const N = sx * sy * sz;
+  const solid = new Uint8Array(N);
+  for (let i = 0; i < N; i++) if (palNames[model.data[i]] !== 'minecraft:air') solid[i] = 1;
+
+  const W = rot % 2 === 0 ? sx : sz;
+  const D = rot % 2 === 0 ? sz : sx;
+  const map = (dx, dz) => {
+    if (rot === 0) return [dx, dz];
+    if (rot === 1) return [sx - 1 - dz, dx];
+    if (rot === 2) return [sx - 1 - dx, sz - 1 - dz];
+    return [dz, sz - 1 - dx];
+  };
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const box = canvas.parentElement.getBoundingClientRect();
+  const cw = Math.max(260, box.width), chh = Math.max(240, Math.min(500, cw * 0.66));
+  canvas.width = cw * dpr; canvas.height = chh * dpr;
+  canvas.style.width = cw + 'px'; canvas.style.height = chh + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, chh);
+
+  const tw = 14, th = 7, bh = 9;
+  const spanX = (W + D) * tw / 2;
+  const spanY = (W + D) * th / 2 + sy * bh;
+  const pad = 24;
+  const base = Math.min((cw - pad * 2) / spanX, (chh - pad * 2) / (spanY + th / 2));
+  const s = Math.max(0.05, base * zoom);
+  ctx.save();
+  ctx.translate(cw / 2, pad + ((sy - 1) * bh + th / 2) * s);
+  ctx.scale(s, s);
+
+  const colors = model.palette.map(p => colorOf(p.name));
+  const alphas = model.palette.map(p => alphaOf(p.name));
+  const styleCache = new Map();
+  const st = (ci, shade, a) => {
+    const key = ci + ':' + shade + ':' + a;
+    let v = styleCache.get(key);
+    if (v) return v;
+    const c = colors[ci] || [128, 128, 128];
+    const f = shade === 0 ? 1 : shade === 1 ? 0.78 : 0.62;
+    v = 'rgba(' + Math.round(c[0] * f) + ',' + Math.round(c[1] * f) + ',' + Math.round(c[2] * f) + ',' + a + ')';
+    styleCache.set(key, v);
+    return v;
+  };
+
+  let drawn = 0;
+  const cap = 260000;
+  for (let y = 0; y < sy; y++) {
+    for (let sum = 0; sum <= W + D - 2; sum++) {
+      const x0 = Math.max(0, sum - D + 1), x1 = Math.min(W - 1, sum);
+      for (let dx = x0; dx <= x1; dx++) {
+        const dz = sum - dx;
+        const [x, z] = map(dx, dz);
+        const gi = (y * sz + z) * sx + x;
+        if (!solid[gi]) continue;
+        // 隐藏面剔除
+        let exposed = false;
+        for (const [ox, oy, oz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+          const nx = x + ox, ny = y + oy, nz = z + oz;
+          if (nx < 0 || ny < 0 || nz < 0 || nx >= sx || ny >= sy || nz >= sz) { exposed = true; break; }
+          if (!solid[(ny * sz + nz) * sx + nx]) { exposed = true; break; }
+        }
+        if (!exposed) continue;
+        if (drawn > cap) continue;
+        drawn++;
+        const ci = model.data[gi];
+        const a = alphas[ci];
+        const px = (dx - dz) * tw / 2;
+        const py = (dx + dz) * th / 2 - y * bh;
+        // 顶面
+        ctx.fillStyle = st(ci, 0, a);
+        ctx.beginPath();
+        ctx.moveTo(px - tw / 2, py); ctx.lineTo(px, py - th / 2);
+        ctx.lineTo(px + tw / 2, py); ctx.lineTo(px, py + th / 2); ctx.closePath(); ctx.fill();
+        // 左面
+        ctx.fillStyle = st(ci, 2, a);
+        ctx.beginPath();
+        ctx.moveTo(px - tw / 2, py); ctx.lineTo(px, py + th / 2);
+        ctx.lineTo(px, py + th / 2 + bh); ctx.lineTo(px - tw / 2, py + bh); ctx.closePath(); ctx.fill();
+        // 右面
+        ctx.fillStyle = st(ci, 1, a);
+        ctx.beginPath();
+        ctx.moveTo(px + tw / 2, py); ctx.lineTo(px, py + th / 2);
+        ctx.lineTo(px, py + th / 2 + bh); ctx.lineTo(px + tw / 2, py + bh); ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+  $('#previewMeta').textContent = '视角旋转 ' + (rot * 90) + '°　绘制方块 ' + drawn.toLocaleString() + (drawn > cap ? '（已达上限，可旋转看另一侧）' : '');
+}
+
+/* ---------- 加载文件 ---------- */
+function setStatus(t, cls) {
+  const el = $('#status');
+  el.textContent = t || '';
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+function fmtSize(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+
+async function loadFile(file) {
+  if (busy) return;
+  try {
+    const buf = await file.arrayBuffer();
+    await loadBytes(file.name, new Uint8Array(buf), file.size);
+  } catch (e) {
+    console.error(e);
+    setStatus('解析失败：' + (e && e.message ? e.message : '未知错误'), 'err');
+    $('#panel').hidden = true;
+  }
+}
+
+async function loadBytes(fname, bytes, size) {
+  if (busy) return;
+  busy = true;
+  setStatus('正在解析 ' + fname + ' …');
+  try {
+    const m = await MC.parseAny(fname, bytes);
+    fileSize = size || bytes.length;
+    model = m; rot = 0; zoom = 1;
+    $('#zoom').value = 1;
+    fileName = fname;
+    const base = fname.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30) || 'structure';
+    $('#structName').value = base;
+
+    let air = 0;
+    const names = m.palette.map(p => p.name);
+    unmapped = [];
+    for (let i = 0; i < m.data.length; i++) if (names[m.data[i]] === 'minecraft:air') air++;
+    names.forEach(n => { if (n.startsWith('minecraft:unknown_')) unmapped.push(n); });
+
+    const total = m.sx * m.sy * m.sz;
+    $('#panel').hidden = false;
+    $('#fileName').textContent = fname;
+    $('#fileSize').textContent = fmtSize(fileSize);
+    $('#dims').textContent = m.sx + ' × ' + m.sy + ' × ' + m.sz;
+    $('#blocks').textContent = (total - air).toLocaleString() + ' 个（空气 ' + air.toLocaleString() + ' 个）';
+    $('#kinds').textContent = m.palette.length + ' 种';
+
+    const warn = $('#warnBox');
+    if (unmapped.length) {
+      warn.hidden = false;
+      warn.innerHTML = '<b>有 ' + unmapped.length + ' 种旧版数字 ID 未能识别</b>，已按未知方块处理（游戏里可能显示为空气）：<br><span class="mono">' +
+        unmapped.slice(0, 12).map(s => s.replace('minecraft:unknown_', 'ID ')).join('、') + (unmapped.length > 12 ? ' …' : '') +
+        '</span><br>建议改用 .schem / .litematic 格式（保留完整方块名）。';
+    } else {
+      warn.hidden = true;
+    }
+    setStatus('解析完成，共 ' + (total - air).toLocaleString() + ' 个方块', 'ok');
+    $('#previewWrap').hidden = false;
+    await new Promise(r => setTimeout(r, 30));
+    renderPreview();
+  } catch (e) {
+    console.error(e);
+    setStatus('解析失败：' + (e && e.message ? e.message : '未知错误'), 'err');
+    $('#panel').hidden = true;
+  } finally {
+    busy = false;
+  }
+}
+
+/* ---------- 下载 ---------- */
+async function download(name, data, type) {
+  const u8 = data instanceof Uint8Array ? data : new Uint8Array(data);
+  const bridge = window.AndroidBridge;
+  if (bridge && bridge.startFile) {
+    try {
+      bridge.startFile(name);
+      const CH = 192 * 1024;
+      for (let i = 0; i < u8.length; i += CH) {
+        const part = u8.subarray(i, Math.min(u8.length, i + CH));
+        let s = '';
+        for (let j = 0; j < part.length; j++) s += String.fromCharCode(part[j]);
+        bridge.writeChunk(btoa(s));
+      }
+      bridge.finishFile();
+      return;
+    } catch (e) { console.error(e); }
+  }
+  const blob = new Blob([u8], { type: type || 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+const nameOf = () => ($('#structName').value || 'structure').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) || 'structure';
+const legacyOn = () => $('#legacy').checked;
+
+async function exportMcstructure() {
+  if (!model) return;
+  try {
+    setStatus('正在生成 .mcstructure …');
+    const b = MC.toMcstructure(model, { legacy: legacyOn() });
+    await download(nameOf() + '.mcstructure', b);
+    setStatus('.mcstructure 已生成：放进行为包的 structures 文件夹，或用资源包/结构方块加载', 'ok');
+  } catch (e) { setStatus('导出失败：' + e.message, 'err'); }
+}
+async function exportMcpack() {
+  if (!model) return;
+  try {
+    setStatus('正在打包 .mcpack …');
+    const b = MC.toMcpack(model, nameOf(), { legacy: legacyOn() });
+    await download(nameOf() + '.mcpack', b);
+    setStatus('.mcpack 已生成：用「我的世界（网易版）」打开这个文件即可导入', 'ok');
+  } catch (e) { setStatus('导出失败：' + e.message, 'err'); }
+}
+async function exportSchem() {
+  if (!model) return;
+  try {
+    setStatus('正在生成 .schem …');
+    const b = await MC.toSchem(model, nameOf());
+    await download(nameOf() + '.schem', b);
+    setStatus('.schem 已生成（Java 版 WorldEdit / 网易版电脑端可用）', 'ok');
+  } catch (e) { setStatus('导出失败：' + e.message, 'err'); }
+}
+async function exportAll() {
+  if (!model) return;
+  try {
+    setStatus('正在打包全部格式 …');
+    const nm = nameOf();
+    const files = [
+      { name: 'manifest.json', data: new TextEncoder().encode(JSON.stringify({ note: nm, size: [model.sx, model.sy, model.sz] })) }
+    ];
+    const pack = MC.toMcpack(model, nm, { legacy: legacyOn() });
+    files.push({ name: nm + '.mcpack', data: pack });
+    const st = MC.toMcstructure(model, { legacy: legacyOn() });
+    files.push({ name: nm + '.mcstructure', data: st });
+    const sc = await MC.toSchem(model, nm);
+    files.push({ name: nm + '.schem', data: sc });
+    const readme = `建筑：${nm}
+尺寸：${model.sx} × ${model.sy} × ${model.sz}（宽 × 高 × 长）
+
+一、网易版 手机端
+1. 把 ${nm}.mcpack 发到手机上；
+2. 用「我的世界（网易版）」打开它（文件管理器里点选 → 打开方式）；
+3. 进入 组件 → 我的组件，启用这个结构包；
+4. 开一个新世界（或进已有存档）→ 放置「结构方块」→ 模式选「加载」→ 结构名填 ${nm} → 点加载。
+
+二、网易版 电脑端
+1. 双击 ${nm}.mcpack，或用网易版启动器的「导入组件」；
+2. 进游戏后同样用结构方块加载，或直接在聊天栏输入：
+   /structure load ${nm} ~ ~ ~
+
+三、Java 版
+1. 把 ${nm}.schem 放进 .minecraft/config/worldedit/schematics/；
+2. 站到目标位置，输入 //schem load ${nm} 然后 //paste -a。
+
+四、注意
+- 结构方块加载范围默认 64×64×64，超过会拒绝，请先分块或用 //paste（Java 版）。
+- 方块属性（朝向、半砖上下）不会完整保留，朝向错的方块进游戏后手动补。
+- 旧版数字 ID 的建筑（.schematic）可能有少量方块识别不出来。
+`;
+    files.push({ name: '使用说明.txt', data: new TextEncoder().encode(readme) });
+    await download(nm + '-建筑包.zip', MC.zipStore(files));
+    setStatus('已生成压缩包：含 mcpack / mcstructure / schem / 使用说明', 'ok');
+  } catch (e) { console.error(e); setStatus('打包失败：' + e.message, 'err'); }
+}
+
+/* ---------- 事件 ---------- */
+const drop = $('#drop'), input = $('#file');
+drop.addEventListener('click', () => {
+  if (window.AndroidPick && window.AndroidPick.pick) { window.AndroidPick.pick(); return; }
+  input.click();
+});
+input.addEventListener('change', () => { if (input.files[0]) loadFile(input.files[0]); });
+['dragenter', 'dragover'].forEach(ev => {
+  document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); });
+});
+['dragleave', 'drop'].forEach(ev => {
+  document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === document.body) drop.classList.remove('over'); });
+});
+document.addEventListener('drop', e => {
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+$('#btnMcstructure').addEventListener('click', exportMcstructure);
+$('#btnMcpack').addEventListener('click', exportMcpack);
+$('#btnSchem').addEventListener('click', exportSchem);
+$('#btnAll').addEventListener('click', exportAll);
+$('#btnRotate').addEventListener('click', () => { rot = (rot + 1) % 4; renderPreview(); });
+$('#zoom').addEventListener('input', e => { zoom = parseFloat(e.target.value) || 1; renderPreview(); });
+window.addEventListener('resize', () => { if (model) renderPreview(); });
+
+/* ---------- 悬浮窗原生选文件回调 ---------- */
+let __pickName = '', __pickParts = [], __pickLen = 0;
+window.__pickStart = function (name) { __pickName = name || 'structure.schem'; __pickParts = []; __pickLen = 0; };
+window.__pickChunk = function (b64) {
+  try {
+    const bin = atob(b64);
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    __pickParts.push(u); __pickLen += u.length;
+  } catch (e) { console.error('chunk', e); }
+};
+window.__pickEnd = function () {
+  const all = new Uint8Array(__pickLen);
+  let o = 0;
+  for (const p of __pickParts) { all.set(p, o); o += p.length; }
+  const nm = __pickName;
+  __pickParts = []; __pickLen = 0;
+  loadBytes(nm, all, all.length);
+};
+})();
+</script>
+</body>
+</html>
