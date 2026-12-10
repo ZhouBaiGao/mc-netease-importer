@@ -4,7 +4,7 @@
 
 两种用法：
 
-- **网页版**：双击 `web/index.html` 就能用，纯前端、不上传、断网可用。
+- **网页版**：双击 `docs/index.html` 就能用，纯前端、不上传、断网可用。
 - **安卓版**：`com.lewan.mcimport`，全屏网页 + 悬浮窗，可以直接把转换结果丢进游戏目录。
 
 ![桌面版界面](screenshots/preview.png)
@@ -44,7 +44,7 @@ cd android
 KEYSTORE=/path/to/release.jks KS_PASS=你的密码 KS_ALIAS=别名 ./build.sh
 ```
 
-需要的环境变量：`ANDROID_SDK`（默认 `~/android-sdk`）、`JAVA_HOME`（默认 `~/jdk17`）。构建脚本会先把 `../web/index.html` 拷进 `assets/www/`，保证网页和 APK 用的是同一份代码。
+需要的环境变量：`ANDROID_SDK`（默认 `~/android-sdk`）、`JAVA_HOME`（默认 `~/jdk17`）。构建脚本会先把 `../docs/index.html` 拷进 `assets/www/`，保证网页和 APK 用的是同一份代码。
 
 产物：`android/建筑导入器-1.0.0.apk`
 

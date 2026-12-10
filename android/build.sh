@@ -15,7 +15,7 @@ mkdir -p $OUT/gen $OUT/classes $OUT/dex
 
 echo "[0/6] 同步网页"
 mkdir -p assets/www
-cp ../web/index.html assets/www/index.html
+cp ../docs/index.html assets/www/index.html
 
 echo "[1/6] 编译资源"
 $BT/aapt2 compile --dir res -o $OUT/res.zip
