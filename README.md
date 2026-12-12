@@ -30,9 +30,16 @@
 - **`.mcpack`**：手机点开，选「我的世界（网易版）」打开 → 装进「组件 / 我的组件」→ 游戏里放一个结构方块，改成「加载」模式，填名字点加载。
 - **`.mcstructure`**：解压后放进 `Android/data/com.netease.x19/files/minecraftWorlds/<存档>/behavior_packs/<包>/structures/`，游戏里 `/structure load 名字 ~ ~ ~`。
 - **`.schem`**：Java 版用，放进 `.minecraft/config/worldedit/schematics/`，`//schem load 名字` 后 `//paste -a`。
-- **打包下载**：上面三种 + 一份中文使用说明，压成一个 zip。
+- **`.txt` 指令流**：每行一条 `/setblock`，起点坐标自己填（默认 0 0 0）。给房间机器人（InfiniteBot / IBI 这类）批量灌建筑用，也可以手动塞命令方块。
+- **打包下载**：上面四种 + 一份中文使用说明，压成一个 zip。
 
 默认把 Java 方块名映射成基岩/网易版兼容的旧版名（`planks`、`log`、`wool`、`stained_glass` 等）；取消勾选则输出 1.21+ 的新方块名（`oak_planks` 这种）。
+
+## 关于「机器人导入」
+
+网易版没法让第三方程序直接连进去放方块，市面上那些「导入器 + 机器人」，走的是：**网易账号 Cookie 登录 → 第三方基岩协议客户端以玩家身份进你的房间 → 高速灌 setblock 指令**。所以它缺的从来是「指令流」这一环，本工具现在能把建筑直接吐成这份指令流，交给现成机器人执行即可。
+
+提醒：第三方客户端属于违规操作，有封号风险，账号风险请自负。
 
 ## 已知限制
 

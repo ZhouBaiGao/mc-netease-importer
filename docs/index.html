@@ -83,6 +83,8 @@ footer{text-align:center;font-size:11.5px;color:#5f736c;padding:6px 16px 28px}
   main{padding:14px 12px 50px}
   .drop{padding:30px 14px}
 }
+.offsets{display:flex;gap:8px}
+.offsets input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -135,6 +137,14 @@ footer{text-align:center;font-size:11.5px;color:#5f736c;padding:6px 16px 28px}
         <label for="structName">结构名称（游戏里 /structure load 用的名字，建议英文数字下划线）</label>
         <input id="structName" value="structure" spellcheck="false">
       </div>
+      <div class="field">
+        <label>指令起点坐标（导出 .txt / 机器人导入时用，默认 0 0 0）</label>
+        <div class="offsets">
+          <input id="offx" value="0" inputmode="numeric" aria-label="X">
+          <input id="offy" value="0" inputmode="numeric" aria-label="Y">
+          <input id="offz" value="0" inputmode="numeric" aria-label="Z">
+        </div>
+      </div>
       <label class="check">
         <input type="checkbox" id="legacy" checked>
         <span>输出旧版方块名（推荐：网易版及基岩 1.20 以前更兼容）。取消勾选则输出 1.21+ 新方块名。</span>
@@ -143,6 +153,7 @@ footer{text-align:center;font-size:11.5px;color:#5f736c;padding:6px 16px 28px}
         <button class="primary" id="btnMcpack">导出 .mcpack（直接导入网易版）</button>
         <button id="btnMcstructure">导出 .mcstructure</button>
         <button id="btnSchem">导出 .schem（Java 版）</button>
+        <button id="btnCmd">导出 指令 .txt（给机器人）</button>
         <button class="ghost" id="btnAll">打包下载（含说明书）</button>
       </div>
       <div class="warn" id="warnBox" hidden></div>
@@ -391,6 +402,7 @@ function gzipStore(data) {
 root.ZIPlite = { inflateRaw, gunzip, zlibInflate, gzipStore, crc32 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+
 /* ================= 核心引擎：建筑文件解析 / 转换 ================= */
 (function (root) {
 'use strict';
@@ -404,6 +416,7 @@ function inflateMaybe(inBuf) {
 }
 async function maybeDecompress(buf) { return inflateMaybe(buf); }
 async function gzipBytes(u8) { return ZIPlite.gzipStore(u8); }
+
 
 /* ---------- NBT 读取 ---------- */
 class NR {
@@ -1147,6 +1160,69 @@ function toMcpack(model, name, opts) {
   ]);
 }
 
+/* ---------- 导出 setblock 指令流（给机器人 / 命令方块 / 手动粘贴） ---------- */
+function stmt(name, states) {
+  let line = name;
+  const ks = Object.keys(states || {});
+  if (ks.length) {
+    const arr = [];
+    for (const k of ks) {
+      const v = states[k];
+      const val = typeof v === 'boolean' ? (v ? 'true' : 'false') : v;
+      arr.push('"' + k + '"="' + val + '"');
+    }
+    line += ' [' + arr.join(',') + ']';
+  }
+  return line;
+}
+
+function toCommands(model, opts) {
+  opts = opts || {};
+  const legacy = opts.legacy !== false;
+  const perFile = opts.perFile || 40000;
+  const nameCache = new Map();
+  const blockOf = (p) => {
+    if (nameCache.has(p.name + '|' + JSON.stringify(p.states))) return nameCache.get(p.name + '|' + JSON.stringify(p.states));
+    let bn = p.name, bs = {};
+    if (legacy) { const r = toB(p.name, p.states); bn = r[0]; bs = r[1] || {}; }
+    else {
+      bs = p.states || {};
+      if (bn === 'minecraft:grass_block') bn = 'minecraft:grass';
+      if (bn === 'minecraft:cobweb') bn = 'minecraft:web';
+      if (bn === 'minecraft:bricks') bn = 'minecraft:brick_block';
+      if (bn === 'minecraft:nether_bricks') bn = 'minecraft:nether_brick';
+    }
+    const v = stmt(bn, bs);
+    nameCache.set(p.name + '|' + JSON.stringify(p.states), v);
+    return v;
+  };
+
+  const lines = [];
+  for (let y = 0; y < model.sy; y++) {
+    for (let z = 0; z < model.sz; z++) {
+      for (let x = 0; x < model.sx; x++) {
+        const ci = model.data[(y * model.sz + z) * model.sx + x];
+        const p = model.palette[ci];
+        if (!p || p.name === 'minecraft:air') continue;
+        lines.push('setblock ' + (x + (opts.ox || 0)) + ' ' + (y + (opts.oy || 0)) + ' ' + (z + (opts.oz || 0)) + ' ' + blockOf(p));
+      }
+    }
+  }
+
+  const files = [];
+  if (lines.length <= perFile) {
+    files.push({ name: 'setblock.txt', text: lines.join('\n') + '\n' });
+  } else {
+    const parts = Math.ceil(lines.length / perFile);
+    for (let i = 0; i < parts; i++) {
+      files.push({ name: 'setblock_part' + (i + 1) + '.txt', text: lines.slice(i * perFile, (i + 1) * perFile).join('\n') + '\n' });
+    }
+  }
+  return { files: files, total: lines.length, blocks: lines.length };
+}
+
+root.MCEXPORT_CMD = { toCommands: toCommands };
+
 root.MC = root.MC || {};
 root.MC.toMcstructure = toMcstructure;
 root.MC.toSchem = toSchem;
@@ -1434,6 +1510,26 @@ async function exportSchem() {
     setStatus('.schem 已生成（Java 版 WorldEdit / 网易版电脑端可用）', 'ok');
   } catch (e) { setStatus('导出失败：' + e.message, 'err'); }
 }
+async function exportCmd() {
+  if (!model) return;
+  try {
+    setStatus('正在生成指令流 …');
+    const nm = nameOf();
+    const r = MCEXPORT_CMD.toCommands(model, { legacy: legacyOn(), ox: offX(), oy: offY(), oz: offZ() });
+    if (r.files.length === 1) {
+      await download(nm + '-setblock.txt', new TextEncoder().encode(r.files[0].text));
+    } else {
+      const zf = r.files.map(f => ({ name: nm + '-' + f.name, data: new TextEncoder().encode(f.text) }));
+      await download(nm + '-setblock.zip', MC.zipStore(zf));
+    }
+    setStatus('已生成 ' + r.total + ' 条 setblock，共 ' + r.files.length + ' 个文件', 'ok');
+  } catch (e) { console.error(e); setStatus('生成失败：' + e.message, 'err'); }
+}
+
+function offX() { const el = $('#offx'); return el ? (parseInt(el.value, 10) || 0) : 0; }
+function offY() { const el = $('#offy'); return el ? (parseInt(el.value, 10) || 0) : 0; }
+function offZ() { const el = $('#offz'); return el ? (parseInt(el.value, 10) || 0) : 0; }
+
 async function exportAll() {
   if (!model) return;
   try {
@@ -1466,11 +1562,18 @@ async function exportAll() {
 1. 把 ${nm}.schem 放进 .minecraft/config/worldedit/schematics/；
 2. 站到目标位置，输入 //schem load ${nm} 然后 //paste -a。
 
-四、注意
+四、指令流（机器人 / 命令方块）
+1. ${nm}-setblock.txt 里每行是一条 /setblock 指令，坐标从 ${offX()} ${offY()} ${offZ()} 起；
+2. 给 InfiniteBot / IBI 这类工具：直接把 txt 丢进去，按工具提示填房间号和基准坐标；
+3. 手动用：站在目标点，聊天栏逐条粘贴，或把内容塞进命令方块连环。
+
+五、注意
 - 结构方块加载范围默认 64×64×64，超过会拒绝，请先分块或用 //paste（Java 版）。
 - 方块属性（朝向、半砖上下）不会完整保留，朝向错的方块进游戏后手动补。
 - 旧版数字 ID 的建筑（.schematic）可能有少量方块识别不出来。
 `;
+    const cmd = MCEXPORT_CMD.toCommands(model, { legacy: legacyOn(), ox: offX(), oy: offY(), oz: offZ() });
+    for (const f of cmd.files) files.push({ name: nm + '-' + f.name, data: new TextEncoder().encode(f.text) });
     files.push({ name: '使用说明.txt', data: new TextEncoder().encode(readme) });
     await download(nm + '-建筑包.zip', MC.zipStore(files));
     setStatus('已生成压缩包：含 mcpack / mcstructure / schem / 使用说明', 'ok');
@@ -1497,6 +1600,7 @@ document.addEventListener('drop', e => {
 $('#btnMcstructure').addEventListener('click', exportMcstructure);
 $('#btnMcpack').addEventListener('click', exportMcpack);
 $('#btnSchem').addEventListener('click', exportSchem);
+$('#btnCmd').addEventListener('click', exportCmd);
 $('#btnAll').addEventListener('click', exportAll);
 $('#btnRotate').addEventListener('click', () => { rot = (rot + 1) % 4; renderPreview(); });
 $('#zoom').addEventListener('input', e => { zoom = parseFloat(e.target.value) || 1; renderPreview(); });
