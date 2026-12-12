@@ -31,6 +31,14 @@ python auto_import.py 城堡-setblock.txt --pre-delay 8 --delay 0.15
 python auto_import.py 城堡-setblock.txt --mode phone --chat-x 300 --chat-y 1500
 ```
 
+**想在电脑上挂模拟器跑（推荐，能无人值守）**：先用模拟器（MuMu / 雷电 / 夜神）装网易版、登录你的账号、进世界，然后：
+
+```bash
+python auto_import.py 城堡-setblock.txt --mode phone --emulator mumu --chat-x 540 --chat-y 900
+```
+
+`--emulator mumu|ld|nightgod` 会自动 `adb connect` 到模拟器的端口（7555 / 5555 / 62001）。这条路的原理就是「你登录一次，程序接管这个已登录的窗口」，不需要任何人拿你的密码重新登录——注意同一个账号不能再被第二个客户端登录，会互相顶号。
+
 `--chat-x/--chat-y` 是聊天输入框的屏幕坐标（先用开发者选项里的「指针位置」量一下）。
 
 限制：`adb input text` 对引号和方括号不友好，带方块状态的命令（比如 `["color"="red"]`）可能发不出去。可以加 `--strip-states` 去掉状态，方块会变成默认颜色，或者干脆用手机版 APK 里的「写进网易存档」。

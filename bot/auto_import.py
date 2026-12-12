@@ -14,6 +14,7 @@
   python auto_import.py 城堡-setblock.txt
   python auto_import.py 城堡-setblock.txt --delay 0.2 --pre-delay 8
   python auto_import.py 城堡-setblock.txt --mode phone --chat-x 300 --chat-y 1500
+  python auto_import.py 城堡-setblock.txt --mode phone --emulator mumu --chat-x 540 --chat-y 900
   python auto_import.py 城堡-setblock.txt --dry-run
 """
 
@@ -111,6 +112,7 @@ def main():
     ap.add_argument('--delay', type=float, default=0.12, help='每条之间等待秒数，游戏卡就调大')
     ap.add_argument('--pre-delay', type=int, default=5, help='开始前倒数秒数，留时间切窗口')
     ap.add_argument('--adb', default='adb', help='adb 可执行文件路径')
+    ap.add_argument('--emulator', choices=['mumu', 'ld', 'nightgod'], help='安卓模拟器：自动连它的 adb 端口（mumu 7555 / 雷电 5555 / 夜神 62001）')
     ap.add_argument('--serial', default='', help='多设备时填 adb devices 里的序列号')
     ap.add_argument('--chat-x', type=int, default=300, help='手机模式：聊天输入框 x 坐标')
     ap.add_argument('--chat-y', type=int, default=1500, help='手机模式：聊天输入框 y 坐标')
@@ -138,7 +140,13 @@ def main():
     if args.mode == 'pc':
         run_pc(cmds, args.delay, args.pre_delay)
     else:
-        run_phone(cmds, args.delay, args.pre_delay, args.adb, args.chat_x, args.chat_y, args.serial)
+        serial = args.serial
+        if args.emulator and not serial:
+            port = {'mumu': '7555', 'ld': '5555', 'nightgod': '62001'}[args.emulator]
+            serial = '127.0.0.1:' + port
+            subprocess.run([args.adb, 'connect', serial], capture_output=True, text=True)
+            print('已连接模拟器：' + serial)
+        run_phone(cmds, args.delay, args.pre_delay, args.adb, args.chat_x, args.chat_y, serial)
 
 
 if __name__ == '__main__':
