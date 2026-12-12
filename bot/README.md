@@ -43,6 +43,19 @@ python auto_import.py 城堡-setblock.txt --mode phone --emulator mumu --chat-x 
 
 限制：`adb input text` 对引号和方括号不友好，带方块状态的命令（比如 `["color"="red"]`）可能发不出去。可以加 `--strip-states` 去掉状态，方块会变成默认颜色，或者干脆用手机版 APK 里的「写进网易存档」。
 
+## 手机单机（不用电脑，Termux）
+
+Android 11 及以上可以用无线调试在自己手机上跑 adb：
+
+```bash
+pkg install python android-tools
+adb pair 127.0.0.1:配对端口     # 设置 → 开发者选项 → 无线调试 → 使用配对码
+adb connect 127.0.0.1:5555
+python auto_import.py 城堡-setblock.txt --mode phone --chat-x 300 --chat-y 1500
+```
+
+一键脚本：`bash termux_setup.sh`（会装依赖并引导你配对）。Android 10 及以下没有无线调试配对，得 root 或借电脑。
+
 ## 参数
 
 | 参数 | 说明 |
