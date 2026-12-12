@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">建筑导入器</string>
+    <string name="acc_desc">用于「内置机器人」自动建造：按坐标点击游戏里的聊天按钮，逐条发送建筑指令。只在你手动启动时动作。</string>
+    <string name="ime_name">建筑导入器输入法</string>
+    <string name="ime_subtype">不弹键盘，只给自动建造塞文字</string>
 </resources>

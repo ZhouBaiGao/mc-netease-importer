@@ -191,9 +191,26 @@ footer{text-align:center;font-size:11.5px;color:#5f736c;padding:6px 16px 28px}
       <b>几点实话：</b>结构方块一次最多加载 64×64×64，超大建筑要分块导；方块朝向、半砖上下这类属性没有完整迁移，进游戏可能要手动补；网易版不同版本的「导入组件」入口位置不一样，如果打开方式里没有网易版，解压 .mcpack 手动放 structures 目录同样能用。
     </div>
   </section>
+<section class="card" id="botCard" hidden>
+      <div class="cardhead"><h2>内置机器人（自动建造）</h2></div>
+      <p class="meta" id="botStatus">正在检查权限…</p>
+      <div class="btns">
+        <button id="botAcc">开启无障碍</button>
+        <button id="botIme">开启内置输入法</button>
+        <button id="botPick">选取聊天按钮位置</button>
+      </div>
+      <div class="btns">
+        <button class="primary" id="botStart">开始自动建造</button>
+        <button class="ghost" id="botStop">停止</button>
+      </div>
+      <p class="meta">用法：先开游戏、进世界、角色站好 → 回来点「开始」，切换回游戏别动屏幕。中途要停就点「停止」或把 App 切回来。</p>
+    </div>
+    <div id="worldPick"><div class="box"><h3>选择要写入的存档</h3><div class="list" id="worldList"></div><div class="foot"><button class="ghost" id="worldCancel">取消</button></div></section>
 </main>
 
 <footer>全部转换在浏览器本地完成，文件不会上传任何服务器</footer>
+
+</div>
 
 <script>/* ================= 纯 JS 压缩/解压（不依赖浏览器 API，老 WebView 也能用） ================= */
 (function (root) {
@@ -1654,6 +1671,68 @@ function initWorldBtn() {
   if (c) c.addEventListener('click', () => $('#worldPick').classList.remove('show'));
 }
 
+
+/* ---------- APP 内：内置机器人（无障碍 + 输入法） ---------- */
+let botTimer = null, botTxtCache = null;
+
+function botState() {
+  try { return JSON.parse(window.AndroidBot.status()); } catch (e) { return null; }
+}
+function refreshBot() {
+  const st = botState();
+  if (!st) return;
+  const parts = [];
+  parts.push('无障碍：' + (st.acc ? '已开启 ✅' : '未开启 ❌'));
+  parts.push('输入法：' + (st.ime ? '已启用 ✅' : '未启用 ❌'));
+  parts.push('聊天按钮：' + (st.chat === '-1,-1' ? '未设置 ❌' : st.chat + ' ✅'));
+  if (st.running) parts.push('进度：' + st.done + '/' + st.total);
+  else if (st.total) parts.push('上次结果：' + st.done + '/' + st.total + (st.error ? ' · ' + st.error : ''));
+  $('#botStatus').textContent = parts.join('　');
+  $('#botStart').disabled = st.running || !st.acc || !st.ime || st.chat === '-1,-1';
+  $('#botStop').disabled = !st.running;
+  if (st.running) {
+    if (!botTimer) botTimer = setInterval(refreshBot, 1000);
+  } else if (botTimer) {
+    clearInterval(botTimer); botTimer = null;
+  }
+}
+function b64js(bytes) {
+  let s = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return btoa(s);
+}
+function startBot() {
+  if (!model) { setStatus('先载入一个建筑文件', 'err'); return; }
+  try {
+    const nm = nameOf();
+    const r = MCEXPORT_CMD.toCommands(model, { legacy: legacyOn(), ox: offX(), oy: offY(), oz: offZ() });
+    const text = r.files.map(f => f.text).join('');
+    const bytes = new TextEncoder().encode(text);
+    if (!window.AndroidBot.beginTxt(nm + '-setblock.txt')) { setStatus('创建指令文件失败', 'err'); return; }
+    const CH = 48000;
+    for (let i = 0; i < bytes.length; i += CH) window.AndroidBot.chunkTxt(b64js(bytes.subarray(i, i + CH)));
+    const path = window.AndroidBot.endTxt();
+    window.AndroidBot.run(path, 120);
+    setStatus('机器人已启动，共 ' + r.total + ' 条，切回游戏等它刷', 'ok');
+    refreshBot();
+  } catch (e) {
+    console.error(e);
+    setStatus('启动失败：' + e.message, 'err');
+  }
+}
+function initBot() {
+  if (!window.AndroidBot) return;
+  $('#botCard').hidden = false;
+  $('#botAcc').addEventListener('click', () => window.AndroidBot.openAccessibility());
+  $('#botIme').addEventListener('click', () => window.AndroidBot.openImeSettings());
+  $('#botPick').addEventListener('click', () => window.AndroidBot.pickChatButton());
+  $('#botStart').addEventListener('click', startBot);
+  $('#botStop').addEventListener('click', () => { window.AndroidBot.stop(); refreshBot(); });
+  refreshBot();
+  setInterval(refreshBot, 2000);
+}
+
 /* ---------- 事件 ---------- */
 const drop = $('#drop'), input = $('#file');
 drop.addEventListener('click', () => {
@@ -1679,6 +1758,7 @@ $('#btnAll').addEventListener('click', exportAll);
 $('#btnRotate').addEventListener('click', () => { rot = (rot + 1) % 4; renderPreview(); });
 $('#zoom').addEventListener('input', e => { zoom = parseFloat(e.target.value) || 1; renderPreview(); });
 initWorldBtn();
+initBot();
 window.addEventListener('resize', () => { if (model) renderPreview(); });
 
 /* ---------- 悬浮窗原生选文件回调 ---------- */
@@ -1702,6 +1782,5 @@ window.__pickEnd = function () {
 };
 })();
 </script>
-<div id="worldPick"><div class="box"><h3>选择要写入的存档</h3><div class="list" id="worldList"></div><div class="foot"><button class="ghost" id="worldCancel">取消</button></div></div></div>
 </body>
 </html>

@@ -332,6 +332,7 @@ public class FloatingService extends Service {
         v.setWebViewClient(new WebViewClient());
         v.addJavascriptInterface(new FileBridge(this), "AndroidBridge");
         v.addJavascriptInterface(new SaveBridge(this), "AndroidSave");
+        v.addJavascriptInterface(new BotBridge(this), "AndroidBot");
         v.addJavascriptInterface(new Object() {
             @android.webkit.JavascriptInterface
             public void pick() {

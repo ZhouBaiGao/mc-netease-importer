@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new FileBridge(this), "AndroidBridge");
         web.addJavascriptInterface(new SaveBridge(this), "AndroidSave");
+        web.addJavascriptInterface(new BotBridge(this), "AndroidBot");
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
