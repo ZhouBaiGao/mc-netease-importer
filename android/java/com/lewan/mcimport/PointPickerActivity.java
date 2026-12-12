@@ -22,8 +22,11 @@ public class PointPickerActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#AA000000"));
 
+        final String target = getIntent().getStringExtra("target");
+        final boolean isSend = "send".equals(target);
         TextView tip = new TextView(this);
-        tip.setText("点一下游戏里的「聊天」按钮\n（按返回键取消）");
+        tip.setText(isSend ? "点一下「发送」按钮（键盘上的发送键）\n（按返回键取消）"
+                           : "点一下游戏里的「聊天」按钮\n（按返回键取消）");
         tip.setTextColor(Color.WHITE);
         tip.setTextSize(16);
         tip.setGravity(Gravity.CENTER);
@@ -41,8 +44,10 @@ public class PointPickerActivity extends Activity {
                     int x = (int) e.getRawX();
                     int y = (int) e.getRawY();
                     SharedPreferences sp = getSharedPreferences("bot", Context.MODE_PRIVATE);
-                    sp.edit().putInt("chat_x", x).putInt("chat_y", y).apply();
-                    Toast.makeText(PointPickerActivity.this, "已记录聊天按钮：" + x + ", " + y, Toast.LENGTH_SHORT).show();
+                    if (isSend) sp.edit().putInt("send_x", x).putInt("send_y", y).apply();
+                    else sp.edit().putInt("chat_x", x).putInt("chat_y", y).apply();
+                    Toast.makeText(PointPickerActivity.this,
+                            (isSend ? "已记录发送位置：" : "已记录聊天按钮：") + x + ", " + y, Toast.LENGTH_SHORT).show();
                     finish();
                 }
                 return true;

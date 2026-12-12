@@ -197,7 +197,9 @@ footer{text-align:center;font-size:11.5px;color:#5f736c;padding:6px 16px 28px}
       <div class="btns">
         <button id="botAcc">开启无障碍</button>
         <button id="botIme">开启内置输入法</button>
+        <button id="botSwitchIme">切换输入法</button>
         <button id="botPick">选取聊天按钮位置</button>
+        <button id="botPickSend">选取发送位置（可选）</button>
       </div>
       <div class="btns">
         <button class="primary" id="botStart">开始自动建造</button>
@@ -427,6 +429,7 @@ function gzipStore(data) {
 
 root.ZIPlite = { inflateRaw, gunzip, zlibInflate, gzipStore, crc32 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
+
 
 
 
@@ -1683,12 +1686,13 @@ function refreshBot() {
   if (!st) return;
   const parts = [];
   parts.push('无障碍：' + (st.acc ? '已开启 ✅' : '未开启 ❌'));
-  parts.push('输入法：' + (st.ime ? '已启用 ✅' : '未启用 ❌'));
+  parts.push('输入法：' + (st.ime ? '已启用 ✅' : '未启用（可不用）'));
   parts.push('聊天按钮：' + (st.chat === '-1,-1' ? '未设置 ❌' : st.chat + ' ✅'));
+  if (st.send && st.send !== '-1,-1') parts.push('发送位置：' + st.send + ' ✅');
   if (st.running) parts.push('进度：' + st.done + '/' + st.total);
   else if (st.total) parts.push('上次结果：' + st.done + '/' + st.total + (st.error ? ' · ' + st.error : ''));
   $('#botStatus').textContent = parts.join('　');
-  $('#botStart').disabled = st.running || !st.acc || !st.ime || st.chat === '-1,-1';
+  $('#botStart').disabled = st.running || !st.acc || st.chat === '-1,-1';
   $('#botStop').disabled = !st.running;
   if (st.running) {
     if (!botTimer) botTimer = setInterval(refreshBot, 1000);
@@ -1726,6 +1730,8 @@ function initBot() {
   $('#botCard').hidden = false;
   $('#botAcc').addEventListener('click', () => window.AndroidBot.openAccessibility());
   $('#botIme').addEventListener('click', () => window.AndroidBot.openImeSettings());
+  $('#botSwitchIme').addEventListener('click', () => window.AndroidBot.switchIme());
+  $('#botPickSend').addEventListener('click', () => window.AndroidBot.pickSendButton());
   $('#botPick').addEventListener('click', () => window.AndroidBot.pickChatButton());
   $('#botStart').addEventListener('click', startBot);
   $('#botStop').addEventListener('click', () => { window.AndroidBot.stop(); refreshBot(); });

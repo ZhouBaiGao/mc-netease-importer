@@ -3,6 +3,8 @@ package com.lewan.mcimport;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.graphics.Path;
+import android.os.Bundle;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.os.Build;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -30,6 +32,22 @@ public class BotService extends AccessibilityService {
     public void onDestroy() {
         inst = null;
         super.onDestroy();
+    }
+
+    /** 直接把文字塞进当前获得焦点的输入框（不依赖输入法） */
+    public boolean setText(String text) {
+        try {
+            AccessibilityNodeInfo n = getRootInActiveWindow();
+            AccessibilityNodeInfo focus = n == null ? null : n.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            if (focus == null) focus = n;
+            if (focus == null) return false;
+            if (!focus.isEditable()) return false;
+            Bundle b = new Bundle();
+            b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+            return focus.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** 点一下屏幕上的 (x, y) */

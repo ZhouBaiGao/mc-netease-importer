@@ -37,6 +37,8 @@ public class BotRunner {
         final SharedPreferences sp = ctx.getSharedPreferences("bot", Context.MODE_PRIVATE);
         final int cx = sp.getInt("chat_x", -1);
         final int cy = sp.getInt("chat_y", -1);
+        final int sx2 = sp.getInt("send_x", -1);
+        final int sy2 = sp.getInt("send_y", -1);
         if (cx < 0 || cy < 0) {
             toast(ctx, "还没设置聊天按钮位置，先点「选取聊天按钮位置」");
             return;
@@ -55,15 +57,36 @@ public class BotRunner {
                     for (String c : cmds) {
                         if (stopFlag) break;
                         if (!BotService.ready()) { lastError = "无障碍服务未开启"; break; }
-                        if (!BotIme.ready()) { lastError = "内置输入法没在运行，请到输入法设置里选「建筑导入器输入法」"; break; }
                         BotService.get().tap(cx, cy);
-                        Thread.sleep(220 + delayMs);
-                        boolean ok = BotIme.get().commit(c);
-                        Thread.sleep(60);
-                        BotIme.get().enter();
+                        Thread.sleep(240 + delayMs);
+
+                        boolean ok = false;
+                        // 优先：无障碍直接给输入框设文字（不需要输入法）
+                        for (int tries = 0; tries < 3 && !ok; tries++) {
+                            ok = BotService.get().setText(c);
+                            if (!ok) Thread.sleep(120);
+                        }
+                        // 退路：内置输入法提交
+                        if (!ok && BotIme.ready()) {
+                            ok = BotIme.get().commit(c);
+                            Thread.sleep(80);
+                        }
+
+                        // 发送：输入法回车，或者点发送按钮
+                        boolean sent = false;
+                        if (ok && BotIme.ready()) sent = BotIme.get().enter();
+                        if (!sent && sx2 >= 0) { BotService.get().tap(sx2, sy2); sent = true; }
+
                         Thread.sleep(delayMs);
                         done++;
-                        if (!ok && done > 5) { lastError = "文字没能输入，聊天框可能没打开"; break; }
+                        if (!ok && done > 3) {
+                            lastError = "文字进不去聊天框：先确认聊天框真的打开了、并且光标在里面";
+                            break;
+                        }
+                        if (!sent && done > 3) {
+                            lastError = "文字进去了但没发送：去设置里选一个「发送位置」，或启用内置输入法";
+                            break;
+                        }
                     }
                 } catch (InterruptedException ignored) {
                 } catch (Throwable t) {

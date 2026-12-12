@@ -44,12 +44,14 @@ public class BotBridge {
     public String status() {
         SharedPreferences sp = ctx.getSharedPreferences("bot", Context.MODE_PRIVATE);
         int x = sp.getInt("chat_x", -1), y = sp.getInt("chat_y", -1);
+        int sx = sp.getInt("send_x", -1), sy = sp.getInt("send_y", -1);
         return "{\"acc\":" + accEnabled()
                 + ",\"ime\":" + imeId().startsWith(ctx.getPackageName())
                 + ",\"running\":" + BotRunner.isRunning()
                 + ",\"done\":" + BotRunner.doneCount()
                 + ",\"total\":" + BotRunner.totalCount()
                 + ",\"chat\":\"" + x + "," + y + "\""
+                + ",\"send\":\"" + sx + "," + sy + "\""
                 + ",\"error\":\"" + esc(BotRunner.error()) + "\"}";
     }
 
@@ -75,6 +77,26 @@ public class BotBridge {
         } catch (Throwable t) {
             toast("请到 设置 → 输入法 里手动开启");
         }
+    }
+
+    @JavascriptInterface
+    public void switchIme() {
+        try {
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
+            imm.showInputMethodPicker();
+            toast("在弹出的列表里选「建筑导入器输入法」");
+        } catch (Throwable t) {
+            toast("请到 设置 → 输入法 里手动切换");
+        }
+    }
+
+    @JavascriptInterface
+    public void pickSendButton() {
+        Intent i = new Intent(ctx, PointPickerActivity.class);
+        i.putExtra("target", "send");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(i);
     }
 
     @JavascriptInterface
