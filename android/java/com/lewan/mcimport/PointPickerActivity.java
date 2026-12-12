@@ -24,9 +24,11 @@ public class PointPickerActivity extends Activity {
 
         final String target = getIntent().getStringExtra("target");
         final boolean isSend = "send".equals(target);
-        TextView tip = new TextView(this);
-        tip.setText(isSend ? "点一下「发送」按钮（键盘上的发送键）\n（按返回键取消）"
-                           : "点一下游戏里的「聊天」按钮\n（按返回键取消）");
+        final boolean isClick = "clicker".equals(target);
+        final TextView tip = new TextView(this);
+        tip.setText(isClick ? "连点器取点：点哪儿记哪儿，可以连着点好几个\n按返回键结束取点"
+                            : (isSend ? "点一下「发送」按钮（键盘上的发送键）\n（按返回键取消）"
+                                      : "点一下游戏里的「聊天」按钮\n（按返回键取消）"));
         tip.setTextColor(Color.WHITE);
         tip.setTextSize(16);
         tip.setGravity(Gravity.CENTER);
@@ -44,6 +46,14 @@ public class PointPickerActivity extends Activity {
                     int x = (int) e.getRawX();
                     int y = (int) e.getRawY();
                     SharedPreferences sp = getSharedPreferences("bot", Context.MODE_PRIVATE);
+                    if (isClick) {
+                        String old = sp.getString("click_points", "");
+                        int n = old.isEmpty() ? 1 : old.split(";").length + 1;
+                        sp.edit().putString("click_points", old.isEmpty() ? (x + "," + y) : (old + ";" + x + "," + y)).apply();
+                        tip.setText("已记录第 " + n + " 个点：" + x + ", " + y + "\n继续点，或按返回键结束");
+                        Toast.makeText(PointPickerActivity.this, "已记录第 " + n + " 个点", Toast.LENGTH_SHORT).show();
+                        return true;
+                    }
                     if (isSend) sp.edit().putInt("send_x", x).putInt("send_y", y).apply();
                     else sp.edit().putInt("chat_x", x).putInt("chat_y", y).apply();
                     Toast.makeText(PointPickerActivity.this,

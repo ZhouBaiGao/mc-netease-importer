@@ -79,6 +79,66 @@ public class BotBridge {
         }
     }
 
+    /* ---------------- 连点器 ---------------- */
+    private int[][] points() {
+        SharedPreferences sp = ctx.getSharedPreferences("bot", Context.MODE_PRIVATE);
+        String s = sp.getString("click_points", "");
+        if (s == null || s.trim().isEmpty()) return new int[0][0];
+        String[] arr = s.split(";");
+        java.util.List<int[]> out = new java.util.ArrayList<int[]>();
+        for (String one : arr) {
+            String[] xy = one.split(",");
+            if (xy.length != 2) continue;
+            try {
+                out.add(new int[]{ Integer.parseInt(xy[0].trim()), Integer.parseInt(xy[1].trim()) });
+            } catch (Throwable t) { }
+        }
+        return out.toArray(new int[out.size()][]);
+    }
+
+    @JavascriptInterface
+    public void clickerPick() {
+        Intent i = new Intent(ctx, PointPickerActivity.class);
+        i.putExtra("target", "clicker");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(i);
+    }
+
+    @JavascriptInterface
+    public void clickerClear() {
+        ctx.getSharedPreferences("bot", Context.MODE_PRIVATE).edit().remove("click_points").apply();
+        toast("已清空连点点位");
+    }
+
+    @JavascriptInterface
+    public String clickerStatus() {
+        int[][] p = points();
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < p.length; i++) {
+            if (i > 0) sb.append(',');
+            sb.append("\"").append(p[i][0]).append(',').append(p[i][1]).append("\"");
+        }
+        sb.append(']');
+        return "{\"running\":" + ClickerRunner.isRunning()
+                + ",\"done\":" + ClickerRunner.doneCount()
+                + ",\"acc\":" + accEnabled()
+                + ",\"points\":" + sb + "}";
+    }
+
+    @JavascriptInterface
+    public void clickerStart(int intervalMs, int loops) {
+        int[][] p = points();
+        if (p.length == 0) { toast("先点几下屏幕取点"); return; }
+        if (!accEnabled()) { toast("请先开启无障碍"); return; }
+        ClickerRunner.start(p, intervalMs, loops);
+        toast("连点器已开始：" + p.length + " 个点");
+    }
+
+    @JavascriptInterface
+    public void clickerStop() {
+        ClickerRunner.stop();
+    }
+
     @JavascriptInterface
     public void switchIme() {
         try {

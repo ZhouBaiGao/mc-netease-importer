@@ -207,6 +207,27 @@ footer{text-align:center;font-size:11.5px;color:#5f736c;padding:6px 16px 28px}
       </div>
       <p class="meta">用法：先开游戏、进世界、角色站好 → 回来点「开始」，切换回游戏别动屏幕。中途要停就点「停止」或把 App 切回来。</p>
     </div>
+    <div class="card" id="clickCard" hidden>
+      <div class="cardhead"><h2>连点器（多点循环）</h2></div>
+      <p class="kv" id="clickStatus" style="margin:0 0 12px">—</p>
+      <div class="field">
+        <label>点与点之间的间隔（毫秒，越小越快）</label>
+        <input id="clickInterval" value="150" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>轮数（0 = 一直点，直到你点停止）</label>
+        <input id="clickLoops" value="0" inputmode="numeric">
+      </div>
+      <div class="btns">
+        <button id="clickPick">添加连点位置</button>
+        <button class="ghost" id="clickClear">清空点位</button>
+      </div>
+      <div class="btns">
+        <button class="primary" id="clickStart">开始连点</button>
+        <button class="ghost" id="clickStop">停止</button>
+      </div>
+      <p class="meta">用法：点「添加连点位置」，去游戏里点你要点的按钮，可以连着点好几个；按返回键结束。回来点「开始连点」，切回游戏就行。</p>
+    </div>
     <div id="worldPick"><div class="box"><h3>选择要写入的存档</h3><div class="list" id="worldList"></div><div class="foot"><button class="ghost" id="worldCancel">取消</button></div></section>
 </main>
 
@@ -429,6 +450,7 @@ function gzipStore(data) {
 
 root.ZIPlite = { inflateRaw, gunzip, zlibInflate, gzipStore, crc32 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
+
 
 
 
@@ -1843,6 +1865,41 @@ window.__pickEnd = function () {
   __pickParts = []; __pickLen = 0;
   loadBytes(nm, all, all.length);
 };
+/* ---------------- 连点器 ---------------- */
+function clickerOn() {
+  return !!(window.AndroidBot && window.AndroidBot.clickerStatus);
+}
+function refreshClicker() {
+  if (!clickerOn()) return;
+  let st = {};
+  try { st = JSON.parse(window.AndroidBot.clickerStatus()); } catch (e) { return; }
+  $('#clickCard').hidden = false;
+  const n = (st.points || []).length;
+  const p = ['无障碍：' + (st.acc ? '已开启 ✅' : '未开启 ❌'),
+             '点位：' + (n ? n + ' 个 ✅' : '还没有 ❌')];
+  if (st.running) p.push('运行中：已点 ' + st.done + ' 下');
+  $('#clickStatus').textContent = p.join('　');
+  $('#clickStart').disabled = !!st.running || !st.acc || !n;
+  $('#clickStop').disabled = !st.running;
+}
+(() => {
+  if (!clickerOn()) return;
+  $('#clickCard').hidden = false;
+  $('#clickPick').addEventListener('click', () => {
+    window.AndroidBot.clickerPick();
+    setStatus('去游戏里点你要点的按钮，可以点好几个，按返回键结束', '');
+  });
+  $('#clickClear').addEventListener('click', () => { window.AndroidBot.clickerClear(); refreshClicker(); });
+  $('#clickStart').addEventListener('click', () => {
+    const iv = Math.max(30, parseInt($('#clickInterval').value || '150', 10) || 150);
+    const lp = Math.max(0, parseInt($('#clickLoops').value || '0', 10) || 0);
+    window.AndroidBot.clickerStart(iv, lp);
+    refreshClicker();
+  });
+  $('#clickStop').addEventListener('click', () => { window.AndroidBot.clickerStop(); refreshClicker(); });
+  setInterval(() => { if (!document.hidden) refreshClicker(); }, 800);
+})();
+
 })();
 </script>
 </body>
