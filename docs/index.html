@@ -85,6 +85,14 @@ footer{text-align:center;font-size:11.5px;color:#5f736c;padding:6px 16px 28px}
 }
 .offsets{display:flex;gap:8px}
 .offsets input{flex:1;min-width:0}
+#worldPick{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:20px;z-index:99}
+#worldPick.show{display:flex}
+#worldPick .box{background:#182018;border:1px solid #2f4030;border-radius:14px;max-width:460px;width:100%;max-height:70vh;display:flex;flex-direction:column}
+#worldPick h3{margin:0;padding:16px 18px;font-size:15px;border-bottom:1px solid #2a3529}
+#worldPick .list{overflow:auto;padding:10px}
+#worldPick .w{padding:12px 14px;border:1px solid #2a3529;border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:13px}
+#worldPick .w small{display:block;color:#7e8f7c;font-size:11px;margin-top:4px;word-break:break-all}
+#worldPick .foot{padding:12px 18px;text-align:right;border-top:1px solid #2a3529}
 </style>
 </head>
 <body>
@@ -154,6 +162,7 @@ footer{text-align:center;font-size:11.5px;color:#5f736c;padding:6px 16px 28px}
         <button id="btnMcstructure">导出 .mcstructure</button>
         <button id="btnSchem">导出 .schem（Java 版）</button>
         <button id="btnCmd">导出 指令 .txt（给机器人）</button>
+        <button id="btnWorld" hidden>写进网易存档（APP 内）</button>
         <button class="ghost" id="btnAll">打包下载（含说明书）</button>
       </div>
       <div class="warn" id="warnBox" hidden></div>
@@ -401,6 +410,7 @@ function gzipStore(data) {
 
 root.ZIPlite = { inflateRaw, gunzip, zlibInflate, gzipStore, crc32 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
+
 
 
 /* ================= 核心引擎：建筑文件解析 / 转换 ================= */
@@ -1580,6 +1590,70 @@ async function exportAll() {
   } catch (e) { console.error(e); setStatus('打包失败：' + e.message, 'err'); }
 }
 
+
+/* ---------- APP 内：直接写进网易版存档 ---------- */
+function b64(bytes) {
+  let s = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) {
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  return btoa(s);
+}
+function showWorldPick() {
+  const list = JSON.parse(window.AndroidSave.listWorlds() || '[]');
+  const box = $('#worldList');
+  box.innerHTML = '';
+  if (!list.length) {
+    box.innerHTML = '<div class="w">没找到网易版存档<small>先打开一次网易版游戏、进过一次存档，再来这里刷新。路径：Android/data/com.netease.x19/files/minecraftWorlds</small></div>';
+  }
+  list.forEach(w => {
+    if (w.error) { box.innerHTML += '<div class="w">读取失败<small>' + w.error + '</small></div>'; return; }
+    const d = document.createElement('div');
+    d.className = 'w';
+    d.innerHTML = (w.name || '未命名存档') + '<small>' + (w.path || '') + (w.writable ? '' : ' · 无写权限') + '</small>';
+    d.addEventListener('click', () => { $('#worldPick').classList.remove('show'); writeToWorld(w.path); });
+    box.appendChild(d);
+  });
+  $('#worldPick').classList.add('show');
+}
+
+async function writeToWorld(path) {
+  if (!model) return;
+  try {
+    if (!window.AndroidSave.hasAllFiles()) {
+      window.AndroidSave.requestAllFiles();
+      setStatus('请先授予「所有文件访问」权限，授权后回来再点一次', 'err');
+      return;
+    }
+    setStatus('正在写入存档 …');
+    const nm = nameOf();
+    const bytes = MC.toMcstructure(model, { legacy: legacyOn() });
+    if (!window.AndroidSave.begin(path, nm)) { setStatus('写入失败：无法创建目录（检查权限或存档路径）', 'err'); return; }
+    const CH = 48000;
+    for (let i = 0; i < bytes.length; i += CH) {
+      window.AndroidSave.chunk(b64(bytes.subarray(i, i + CH)));
+    }
+    window.AndroidSave.end();
+    setStatus('已写入存档：进游戏输入 /structure load ' + nm.replace(/[^A-Za-z0-9_-]/g, '_') + ' ~ ~ ~', 'ok');
+  } catch (e) {
+    console.error(e);
+    setStatus('写入失败：' + e.message, 'err');
+  }
+}
+
+function initWorldBtn() {
+  const btn = $('#btnWorld');
+  if (!window.AndroidSave) return;
+  btn.hidden = false;
+  btn.addEventListener('click', () => {
+    if (!window.AndroidSave.hasAllFiles()) { window.AndroidSave.requestAllFiles(); setStatus('已跳转到授权页，开启「所有文件访问」后回来再点', 'err'); return; }
+    try { showWorldPick(); } catch (e) { setStatus('读取存档列表失败：' + e.message, 'err'); }
+  });
+  const c = $('#worldCancel');
+  if (c) c.addEventListener('click', () => $('#worldPick').classList.remove('show'));
+}
+
 /* ---------- 事件 ---------- */
 const drop = $('#drop'), input = $('#file');
 drop.addEventListener('click', () => {
@@ -1604,6 +1678,7 @@ $('#btnCmd').addEventListener('click', exportCmd);
 $('#btnAll').addEventListener('click', exportAll);
 $('#btnRotate').addEventListener('click', () => { rot = (rot + 1) % 4; renderPreview(); });
 $('#zoom').addEventListener('input', e => { zoom = parseFloat(e.target.value) || 1; renderPreview(); });
+initWorldBtn();
 window.addEventListener('resize', () => { if (model) renderPreview(); });
 
 /* ---------- 悬浮窗原生选文件回调 ---------- */
@@ -1627,5 +1702,6 @@ window.__pickEnd = function () {
 };
 })();
 </script>
+<div id="worldPick"><div class="box"><h3>选择要写入的存档</h3><div class="list" id="worldList"></div><div class="foot"><button class="ghost" id="worldCancel">取消</button></div></div></div>
 </body>
 </html>

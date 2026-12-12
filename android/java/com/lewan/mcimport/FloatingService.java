@@ -331,6 +331,7 @@ public class FloatingService extends Service {
         v.setBackgroundColor(Color.parseColor("#0E1416"));
         v.setWebViewClient(new WebViewClient());
         v.addJavascriptInterface(new FileBridge(this), "AndroidBridge");
+        v.addJavascriptInterface(new SaveBridge(this), "AndroidSave");
         v.addJavascriptInterface(new Object() {
             @android.webkit.JavascriptInterface
             public void pick() {

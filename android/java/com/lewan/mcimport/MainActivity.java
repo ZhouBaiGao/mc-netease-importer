@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.parseColor("#0D1114"));
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new FileBridge(this), "AndroidBridge");
+        web.addJavascriptInterface(new SaveBridge(this), "AndroidSave");
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
